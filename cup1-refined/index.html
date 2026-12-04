@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pottery — four studies</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body>
+  <header><a class="wordmark" href="./">Pottery</a><nav aria-label="Current object"><a data-cup="1" href="./">01 Purple · revision 2</a></nav></header>
+  <main id="viewer" tabindex="0" aria-label="Interactive 3D object. Drag or use arrow keys to rotate. Home resets the view."></main>
+  <footer><div><h1 id="object-name"></h1><p>Drag to rotate · Arrow keys to turn · Home to reset</p></div><div class="tools"><button id="front">Front</button><button id="top">Inside</button><button id="bottom">Base</button><a id="download" download>Download GLB</a></div></footer>
+  <p id="error" role="alert" hidden></p>
+  <script type="module" src="./viewer.js"></script>
+</body>
+</html>

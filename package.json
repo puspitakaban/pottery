@@ -1,0 +1,1 @@
+{"name":"pottery-website-models","private":true,"type":"module","scripts":{"dev":"node serve.mjs","check":"node --check model.js && node --check cups.js && node --check purple.js && node --check viewer.js && node --check serve.mjs && node --check export-models.mjs && node verify.mjs","export":"node export-models.mjs"}}

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Six photo-guided ceramic models. Rotate each piece and inspect its interior, handle and base.">
+  <title>Pottery in 3D</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body>
+  <header>
+    <a class="wordmark" href="./">Pottery <span>in 3D</span></a>
+    <nav aria-label="Choose a ceramic object">
+      <button data-object="1">Purple cup</button>
+      <button data-object="2">Turquoise cup</button>
+      <button data-object="3">Cat mug</button>
+      <button data-object="4">Brown tumbler</button>
+      <button data-object="5">Small cup</button>
+      <button data-object="6">Pumpkin</button>
+    </nav>
+  </header>
+  <main id="viewer" tabindex="0" aria-label="Interactive 3D ceramic model. Drag or use arrow keys to rotate. Press Home to reset.">
+    <p id="loading" role="status">Loading ceramic model…</p>
+  </main>
+  <footer>
+    <div class="caption"><h1 id="object-name" aria-live="polite">Purple fin cup</h1><p id="description"></p><p class="hint">Drag to rotate · Arrow keys to turn</p></div>
+    <div class="tools" aria-label="Model controls">
+      <div class="views"><button id="front">Front</button><button id="top">Top</button><button id="bottom">Base</button><button id="reset">Reset</button></div>
+      <button id="spin" aria-pressed="false">Auto rotate</button><a id="download" class="download" href="./exports/purple-cup.glb" download>Download GLB</a>
+    </div>
+  </footer>
+  <p id="error" role="alert" hidden></p>
+  <script type="module" src="./viewer.js"></script>
+</body>
+</html>
