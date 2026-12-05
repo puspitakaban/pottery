@@ -14,11 +14,10 @@
   <header class="studio-top">
     <nav class="topbar">
       <a href="./index.html">&#8592; PK's Potteries</a>
-      <span>Step by step</span>
     </nav>
     <h1>The glaze <span>studio</span></h1>
-    <p class="sub">Pick one of my five pots and glaze it the way I did: mask it with resist stickers, dip it
-      in a bucket, wait for it to dry, peel the stickers off, and fire it. Take a photograph home at the end.</p>
+    <p class="sub">Pick one of my five pieces and give it your own finish&mdash;add stickers, brush on wax, and
+      take it for a dip. Follow it through drying, peeling, and firing, then save a photo of your creation.</p>
   </header>
 
   <ol class="steps" id="steps" aria-label="Steps">
@@ -41,60 +40,62 @@
       <button type="button" class="stage-arrow next" id="cup-next" aria-label="Next shape">&#8594;</button>
       <p class="hint" id="hint">Drag to turn the piece</p>
       <div id="toast" role="status" aria-live="polite"></div>
+      <div id="tip" hidden>Drag to move</div>
     </div>
 
     <aside class="panel">
 
       <section class="panel-body" id="panel-pick">
-        <h2>Choose a shape</h2>
-        <p>All five are <strong>bisqueware</strong>: thrown, dried, and fired once already. That first firing
-          takes the raw clay &mdash; greenware &mdash; and makes it hard enough to handle, but it is still bare
-          terracotta, porous and chalky. Nothing here is glazed yet. That is your job.</p>
-        <button class="go" id="pick-next">Take it to the bench</button>
+        <h2>Choose a bisqueware</h2>
+        <p>Once shaped and dried, the clay goes through its first firing to become bisqueware. It&rsquo;s hard
+          enough to handle but still porous enough to absorb glaze. The firing and cooling process can take
+          1 to 3 days, depending on the kiln.</p>
+        <button class="go" id="pick-next">Next &rarr;</button>
       </section>
 
       <section class="panel-body" id="panel-stickers" hidden>
-        <h2>Mask it with resist</h2>
-        <p>Wherever a sticker sits, glaze cannot reach the clay. Peel it off later and the bare terracotta
-          shows through as a shape. Pick a pattern, <strong>turn the pot</strong>, then click to place it.
-          Drag a sticker to move it somewhere else.</p>
+        <h2>Choose sticker(s)</h2>
+        <p>I use stickers to create patterns on my pottery. They block the glaze from reaching the clay
+          underneath. Choose one or more designs below, place them on your piece, and adjust their size to
+          make the pattern your own.</p>
         <p class="fine">Patterns</p>
         <div class="stickers" id="sticker-patterns" aria-label="Resist patterns"></div>
-        <p class="counter" id="sticker-count">0 of 8 placed</p>
         <ul class="placed" id="placed-list"></ul>
         <label class="slider" id="size-wrap" hidden>
           <span class="lab">Size</span>
           <input type="range" id="size" min="400" max="900" value="400" aria-label="Sticker size">
         </label>
         <div class="row">
-          <button class="go" id="stickers-next">Done masking</button>
-          <button class="ghost" id="stickers-skip">No stickers</button>
+          <button class="go" id="stickers-next">Next &rarr;</button>
         </div>
       </section>
 
       <section class="panel-body" id="panel-wax" hidden>
-        <h2>Wax the bottom</h2>
-        <p>Brush hot wax around the foot. Glaze beads straight off it, so the base stays bare and the pot
-          does not weld itself to the kiln shelf. The wax itself burns away in the firing.</p>
+        <h2>Put the wax on</h2>
+        <p>Wax keeps glaze from sticking to the bottom of your piece, helping prevent it from fusing to the
+          kiln shelf during firing. Cover the base and extend the wax about 0.6 cm (&frac14; inch) up the sides,
+          leaving a wider border for glazes that tend to run. The wax burns away in the kiln.</p>
+        <p>Use the slider to adjust how far up the wax goes.</p>
         <label class="slider">
-          <span class="lab">How far up <span class="val" id="wax-val">0.8 cm</span></span>
-          <input type="range" id="wax" min="0" max="250" value="80" aria-label="Height of the waxed band">
+          <span class="lab">Wax height <span class="val" id="wax-val">0.8 cm</span></span>
+          <input type="range" id="wax" min="0" max="250" value="80" aria-label="Wax height">
         </label>
         <div class="warn" id="wax-warn" hidden></div>
         <div class="ok-note" id="wax-ok" hidden>Good &mdash; that leaves enough dry foot to stand on the shelf,
           even after the melt runs 3 mm down.</div>
-        <button class="go" id="wax-next">Waxed. To the bucket</button>
+        <button class="go" id="wax-next">Next &rarr;</button>
       </section>
 
       <section class="panel-body" id="panel-dip" hidden>
-        <h2>Dip it</h2>
-        <p>Five glazes, sampled off my own pots. In the bucket they are all a chalky pastel slurry &mdash; the
-          colour you see here is the colour they come out of the kiln, not the colour going in.</p>
+        <h2>Choose a glaze</h2>
+        <p>Glaze is a liquid coat of minerals that melts into glass in the kiln. In the bucket it is a chalky
+          slurry, so what you see on the swatch is the colour that comes out of the firing, not the colour
+          going on. These five are sampled from my own pieces.</p>
         <div class="swatches" id="glaze-swatches" aria-label="Glazes"></div>
         <p class="note" id="glaze-note">Plum &mdash; the one on my fin cup. Breaks paler over edges.</p>
-        <p>Straight under, all the way, and out again in one movement. Hesitate and you get a double-dipped
-          line across the pot.</p>
-        <button class="go" id="dip-go">Dunk it</button>
+        <p>Pick a bucket, then lower the piece in and lift it out in one steady movement &mdash; two or three
+          seconds under. Pause halfway and the overlap leaves a darker line around the pot.</p>
+        <button class="go" id="dip-go">Dip it &rarr;</button>
       </section>
 
       <section class="panel-body" id="panel-dry" hidden>
@@ -117,21 +118,23 @@
       <section class="panel-body" id="panel-fire" hidden>
         <h2>Fire it</h2>
         <p>A glaze firing takes about twelve hours up and a day to cool. You get three seconds. The glaze
-          melts to glass, the colour arrives, the clay body darkens — and the whole coat slumps about 3 mm
-          down the pot, further where it went on thick.</p>
+          melts to glass, the colour arrives, and the clay body darkens.</p>
         <p class="timer" id="fire-timer">3</p>
         <div class="bar"><i id="fire-bar"></i></div>
         <button class="go" id="fire-go">Load the kiln</button>
       </section>
 
       <section class="panel-body" id="panel-done" hidden>
-        <h2>Out of the kiln</h2>
+        <h2>Out of the kiln!</h2>
         <p id="done-text">Turn it over, look inside, see how the glaze pooled above the foot.</p>
+        <p>Give it a spin and turn it over to explore the finished piece. Find your favorite angle, then
+          save a photo to keep.</p>
         <div class="row">
-          <button class="go" id="download">Download a JPEG</button>
+          <button class="go" id="download">Save a photo</button>
           <button class="ghost" id="restart">Glaze another</button>
         </div>
-        <p class="note">Mine are on the <a href="./index.html" style="text-decoration:underline;text-underline-offset:3px">front page</a>, if you want to compare.</p>
+        <p class="note">Curious how I glazed mine? Take a peek at the
+          <a href="./index.html" style="text-decoration:underline;text-underline-offset:3px">original collection</a>.</p>
       </section>
     </aside>
   </div>

@@ -7,7 +7,7 @@ const MAX_STICKERS = 8;
 const DEFAULT_STICKER_CM = 4;
 const GLAZE_RUN_CM = .3;             // the melt runs about 3 mm in the firing
 const PATTERN_FILL = .65;            // how much of its cell a drawn pattern covers
-const COLS = 4, ROWS = 3, CELL = 256;
+const COLS = 3, ROWS = 3, CELL = 256;
 
 /* ---------------------------------------------------------------- pieces */
 // Real heights, measured off the pots, so the studio can talk in centimetres.
@@ -25,25 +25,45 @@ const GLAZES = [
 
 /* ------------------------------------------------- resist sticker atlas */
 const PATTERNS = [
-  ['Dot',      c => { c.beginPath(); c.arc(0, 0, 76, 0, 7); c.fill(); }],
-  ['Ring',     c => { c.lineWidth = 26; c.beginPath(); c.arc(0, 0, 64, 0, 7); c.stroke(); }],
-  ['Star',     c => { poly(c, 5, 88, 38); c.fill(); }],
-  ['Heart',    c => { heart(c); c.fill(); }],
-  ['Leaf',     c => { leaf(c); c.fill(); }],
-  ['Flower',   c => { for (let i = 0; i < 6; i++) { c.save(); c.rotate(i * Math.PI / 3); c.beginPath(); c.ellipse(0, -48, 25, 44, 0, 0, 7); c.fill(); c.restore(); } c.beginPath(); c.arc(0, 0, 21, 0, 7); c.fill(); }],
-  ['Triangle', c => { c.beginPath(); c.moveTo(0, -82); c.lineTo(74, 60); c.lineTo(-74, 60); c.closePath(); c.fill(); }],
-  ['Moon',     c => { c.beginPath(); c.arc(0, 0, 80, 0, 7); c.fill(); c.globalCompositeOperation = 'destination-out'; c.beginPath(); c.arc(46, -18, 70, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over'; }],
-  ['Fish',     c => { c.beginPath(); c.ellipse(6, 0, 66, 38, 0, 0, 7); c.fill(); c.beginPath(); c.moveTo(-52, 0); c.lineTo(-92, -40); c.lineTo(-92, 40); c.closePath(); c.fill(); }],
-  ['Paw',      c => { c.beginPath(); c.ellipse(0, 30, 48, 38, 0, 0, 7); c.fill(); for (const [x, y, r] of [[-50, -22, 21], [-18, -52, 22], [20, -52, 22], [52, -22, 21]]) { c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); } }],
-  ['Wave',     c => { c.lineWidth = 24; c.lineCap = 'round'; c.beginPath(); for (let i = 0; i <= 60; i++) { const x = -84 + 168 * i / 60; const y = 46 * Math.sin(i / 60 * Math.PI * 2.2); i ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); }],
-  ['Cat',      c => {
-    c.beginPath(); c.moveTo(-34, 86); c.quadraticCurveTo(-54, 22, -30, -12);
+  ['Circle',  c => { c.beginPath(); c.arc(0, 0, 82, 0, 7); c.fill(); }],
+  ['Square',  c => { c.beginPath(); c.roundRect(-78, -78, 156, 156, 26); c.fill(); }],
+  ['Star',    c => { c.lineJoin = 'round'; c.lineWidth = 36; poly(c, 5, 72, 32); c.stroke(); c.fill(); }],
+  ['Flower',  c => { for (let i = 0; i < 5; i++) { c.save(); c.rotate(i * Math.PI * 2 / 5); c.beginPath(); c.ellipse(0, -54, 28, 46, 0, 0, 7); c.fill(); c.restore(); } c.beginPath(); c.arc(0, 0, 21, 0, 7); c.fill(); }],
+  ['Heart',   c => { heart(c); c.fill(); }],
+  ['Paw',     c => {
+    for (const [x, y, rx, ry, a] of [[-58, -36, 24, 32, -.3], [0, -62, 25, 33, 0], [58, -36, 24, 32, .3]]) {
+      c.beginPath(); c.ellipse(x, y, rx, ry, a, 0, 7); c.fill();
+    }
+    c.beginPath(); c.ellipse(0, 46, 60, 48, 0, 0, 7); c.fill();
+  }],
+  ['Cat sitting', c => {
+    c.beginPath(); c.moveTo(-34, 86); c.quadraticCurveTo(-54, 22, -30, -12);   // body
     c.lineTo(34, -12); c.quadraticCurveTo(56, 24, 40, 86); c.closePath(); c.fill();
-    c.beginPath(); c.ellipse(4, -44, 42, 35, 0, 0, 7); c.fill();
+    c.beginPath(); c.ellipse(4, -44, 42, 35, 0, 0, 7); c.fill();               // head
     c.beginPath(); c.moveTo(-34, -64); c.lineTo(-27, -104); c.lineTo(2, -73); c.closePath(); c.fill();
     c.beginPath(); c.moveTo(41, -64); c.lineTo(37, -104); c.lineTo(11, -75); c.closePath(); c.fill();
-    c.lineWidth = 17; c.lineCap = 'round';
+    c.lineWidth = 17; c.lineCap = 'round';                                     // tail
     c.beginPath(); c.moveTo(38, 80); c.quadraticCurveTo(88, 60, 70, 14); c.stroke();
+  }],
+  ['Cat walking', c => {
+    c.beginPath(); c.ellipse(-8, 8, 68, 32, 0, 0, 7); c.fill();                // body
+    c.beginPath(); c.arc(68, -20, 30, 0, 7); c.fill();                         // head
+    c.beginPath(); c.moveTo(48, -40); c.lineTo(44, -76); c.lineTo(76, -50); c.closePath(); c.fill();
+    c.beginPath(); c.moveTo(82, -44); c.lineTo(94, -74); c.lineTo(96, -36); c.closePath(); c.fill();
+    c.lineWidth = 21; c.lineCap = 'round';                                     // legs
+    for (const [x, dx] of [[-54, -8], [-22, 4], [24, -4], [52, 8]]) { c.beginPath(); c.moveTo(x, 28); c.lineTo(x + dx, 82); c.stroke(); }
+    c.lineWidth = 16;                                                          // tail
+    c.beginPath(); c.moveTo(-70, 2); c.quadraticCurveTo(-108, -26, -84, -68); c.stroke();
+  }],
+  ['Cat face', c => {
+    c.beginPath();
+    c.moveTo(-84, -40); c.lineTo(-60, -104); c.lineTo(-22, -60);
+    c.quadraticCurveTo(0, -66, 22, -60);
+    c.lineTo(60, -104); c.lineTo(84, -40);
+    c.bezierCurveTo(102, -4, 90, 56, 42, 78);
+    c.bezierCurveTo(12, 92, -12, 92, -42, 78);
+    c.bezierCurveTo(-90, 56, -102, -4, -84, -40);
+    c.closePath(); c.fill();
   }]
 ];
 function poly(c, points, outer, inner) {
@@ -212,7 +232,7 @@ function tween(seconds, apply) {
 /* ------------------------------------------------------------- the scene */
 const host = document.querySelector('#viewer');
 const scene = new THREE.Scene();
-const PAPER = new THREE.Color(0xe9e8e1), KILN = new THREE.Color(0x14100d);
+const PAPER = new THREE.Color(0xeae2b7), KILN = new THREE.Color(0x061822);
 scene.background = PAPER.clone();
 
 const camera = new THREE.PerspectiveCamera(32, 1, .01, 200);
@@ -241,14 +261,14 @@ controls.enableDamping = true; controls.enablePan = false; controls.enableZoom =
 /* the glaze bucket: a surface disc at y = 0 and a bucket seen from inside */
 const bath = new THREE.Group(); bath.visible = false; scene.add(bath);
 const liquidMat = new THREE.MeshPhysicalMaterial({ color: 0xcfc3cf, roughness: .28, metalness: 0, clearcoat: .3, clearcoatRoughness: .3, transparent: true, opacity: .93, depthWrite: false, side: THREE.DoubleSide });
-const liquid = new THREE.Mesh(new THREE.CircleGeometry(2.05, 72), liquidMat);
+const liquid = new THREE.Mesh(new THREE.CircleGeometry(2.46, 72), liquidMat);
 liquid.rotation.x = -Math.PI / 2; liquid.renderOrder = 2; bath.add(liquid);
-const bucket = new THREE.Mesh(new THREE.CylinderGeometry(2.08, 1.8, 2.7, 72, 1, true),
+const bucket = new THREE.Mesh(new THREE.CylinderGeometry(2.5, 2.16, 3.7, 72, 1, true),
   new THREE.MeshStandardMaterial({ color: 0x9a9289, roughness: .72, metalness: .08, side: THREE.BackSide }));
-bucket.position.y = -1.35; bath.add(bucket);
-const bucketFloor = new THREE.Mesh(new THREE.CircleGeometry(1.8, 72), new THREE.MeshStandardMaterial({ color: 0x7d766d, roughness: .8 }));
-bucketFloor.rotation.x = -Math.PI / 2; bucketFloor.position.y = -2.7; bath.add(bucketFloor);
-const rim = new THREE.Mesh(new THREE.TorusGeometry(2.08, .05, 10, 90),
+bucket.position.y = -1.85; bath.add(bucket);
+const bucketFloor = new THREE.Mesh(new THREE.CircleGeometry(2.16, 72), new THREE.MeshStandardMaterial({ color: 0x7d766d, roughness: .8 }));
+bucketFloor.rotation.x = -Math.PI / 2; bucketFloor.position.y = -3.7; bath.add(bucketFloor);
+const rim = new THREE.Mesh(new THREE.TorusGeometry(2.5, .06, 10, 90),
   new THREE.MeshStandardMaterial({ color: 0x6f6861, roughness: .55, metalness: .25 }));
 rim.rotation.x = Math.PI / 2; bath.add(rim);
 
@@ -333,7 +353,7 @@ function setView(name) {
     viewRadius = worldScale * cupRadius * 1.08;
   } else if (name === 'bath') {
     wantFlip = Math.PI; wantLift = worldScale * unitHeight + .9;
-    wantTarget.set(0, -.4, 0); viewRadius = 3.3;
+    wantTarget.set(0, -1.05, 0); viewRadius = 4.35;
   }
   resize();
 }
@@ -399,8 +419,17 @@ document.querySelector('#pick-next').onclick = () => go('stickers');
 
 /* 2 — resist */
 const patternBox = document.querySelector('#sticker-patterns');
-PATTERNS.forEach(([name], i) => {
-  const [cx] = [i % COLS], ry = Math.floor(i / COLS);
+// A crossed-out tile, drawn to match the pattern thumbnails: pick it for a bare piece.
+function noneThumb() {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d');
+  g.strokeStyle = '#2a2622'; g.lineWidth = 5; g.lineCap = 'round';
+  g.beginPath(); g.arc(32, 32, 20, 0, Math.PI * 2); g.stroke();
+  g.beginPath(); g.moveTo(18, 46); g.lineTo(46, 18); g.stroke();
+  return c.toDataURL();
+}
+function patternThumb(i) {
+  const cx = i % COLS, ry = Math.floor(i / COLS);
   const tile = document.createElement('canvas'); tile.width = tile.height = 64;
   const tctx = tile.getContext('2d');
   tctx.drawImage(atlasCanvas, cx * CELL, ry * CELL, CELL, CELL, 0, 0, 64, 64);
@@ -408,20 +437,31 @@ PATTERNS.forEach(([name], i) => {
   const d = tctx.getImageData(0, 0, 64, 64);
   for (let p = 0; p < d.data.length; p += 4) { d.data[p] = 42; d.data[p + 1] = 38; d.data[p + 2] = 34; }
   tctx.putImageData(d, 0, 0);
+  return tile.toDataURL();
+}
+function markPatterns() {
+  [...patternBox.children].forEach(o => o.setAttribute('aria-pressed', String(Number(o.dataset.pattern) === state.pattern)));
+}
+function choosePattern(i) {
+  state.pattern = i;
+  markPatterns();
+  if (i < 0) {                                   // no sticker: clear the piece and wait
+    state.stickers = []; state.selected = -1; syncStickers(); refreshStickerUI();
+    return;
+  }
+  if (state.selected >= 0 && state.fromList) { state.stickers[state.selected].pattern = i; syncStickers(); refreshStickerUI(); }
+}
+[['No sticker', -1], ...PATTERNS.map(([name], i) => [name, i])].forEach(([name, i]) => {
   const b = document.createElement('button');
-  b.title = name; b.setAttribute('aria-label', name + ' resist');
+  b.type = 'button'; b.dataset.pattern = String(i);
+  b.title = name; b.setAttribute('aria-label', i < 0 ? 'No sticker' : name + ' resist');
   b.setAttribute('aria-pressed', String(i === 0));
-  b.innerHTML = '<img alt="" src="' + tile.toDataURL() + '">';
-  b.onclick = () => {
-    state.pattern = i;
-    [...patternBox.children].forEach((o, j) => o.setAttribute('aria-pressed', String(j === i)));
-    if (state.selected >= 0 && state.fromList) { state.stickers[state.selected].pattern = i; syncStickers(); refreshStickerUI(); }
-  };
+  b.innerHTML = '<img alt="" src="' + (i < 0 ? noneThumb() : patternThumb(i)) + '">';
+  b.onclick = () => choosePattern(i);
   patternBox.append(b);
 });
 const sizeWrap = document.querySelector('#size-wrap'), sizeInput = document.querySelector('#size');
 function refreshStickerUI() {
-  document.querySelector('#sticker-count').textContent = state.stickers.length + ' of ' + MAX_STICKERS + ' placed';
   const list = document.querySelector('#placed-list'); list.textContent = '';
   state.stickers.forEach((s, i) => {
     const li = document.createElement('li');
@@ -441,7 +481,6 @@ sizeInput.oninput = () => {
   syncStickers(); refreshStickerUI();
 };
 document.querySelector('#stickers-next').onclick = () => { state.selected = -1; refreshStickerUI(); go('wax'); };
-document.querySelector('#stickers-skip').onclick = () => { state.stickers = []; state.selected = -1; syncStickers(); refreshStickerUI(); go('wax'); };
 
 /* 3 — wax the foot */
 const waxInput = document.querySelector('#wax');
@@ -592,10 +631,15 @@ document.querySelector('#fire-go').onclick = async () => {
 function finish() {
   const g = GLAZES[state.glaze], piece = objects.find(o => o.id === state.cupId);
   const peeled = state.stickers.length;
+  // 'Cat sitting' and 'Paw' read better in a sentence as 'cat' and 'paw'
+  const words = [...new Set(state.stickers.map(s => PATTERNS[s.pattern][0].toLowerCase().split(' ')[0]))];
+  const shapes = peeled === 1 ? 'a little ' + words[0]
+    : words.length === 1 ? peeled + ' little ' + words[0] + 's'
+    : peeled + ' little shapes';
   document.querySelector('#done-text').textContent =
-    piece.name + ' in ' + g.name.toLowerCase() + (peeled ? ', with ' + peeled + ' resist ' + (peeled === 1 ? 'shape' : 'shapes') + ' in bare clay' : '') +
-    '. The wax burnt off and the melt ran 3 mm down, leaving ' + Math.max(0, state.waxCm - GLAZE_RUN_CM).toFixed(1) +
-    ' cm of dry foot. Turn it over and look at how the glaze pooled and dripped above the base.';
+    'Your ' + piece.name.toLowerCase() + ' is looking good in ' + g.name +
+    (peeled ? ', with ' + shapes + ' peeking through in bare clay' : '') +
+    '. The wax has burned away, leaving an unglazed border around the base.';
 }
 document.querySelector('#download').onclick = () => {
   const w = host.clientWidth, h = host.clientHeight, big = 1800;
@@ -611,6 +655,7 @@ document.querySelector('#download').onclick = () => {
 };
 document.querySelector('#restart').onclick = () => {
   state.stickers = []; state.selected = -1; state.pattern = 0; state.busy = false;
+  if (typeof markPatterns === 'function') markPatterns();
   U.uGlazed.value = 0; U.uWet.value = 0; U.uFired.value = 0; U.uWaxOn.value = 0;
   syncStickers(); refreshStickerUI();
   waxInput.value = '80'; bath.visible = false;
@@ -668,6 +713,7 @@ renderer.domElement.addEventListener('pointerup', e => {
   const h = hit(e); if (!h) return;
   if (state.step === 'stickers') {
     if (h.outward < .15) { toast('Stickers only go on the outside wall'); return; }
+    if (state.pattern < 0) { toast('Pick a pattern first, or leave the piece bare'); return; }
     if (state.stickers.length >= MAX_STICKERS) { toast('Eight is plenty'); return; }
     state.stickers.push({ theta: h.theta, y: h.local.y, size: cmToUnits(DEFAULT_STICKER_CM), radius: h.radius, pattern: state.pattern, attached: true, masked: false });
     state.selected = state.stickers.length - 1; state.fromList = false;
@@ -681,6 +727,7 @@ renderer.domElement.addEventListener('pointerup', e => {
 });
 renderer.domElement.addEventListener('pointermove', e => {
   if (dragging >= 0) {
+    showTip(null);
     const h = hit(e);
     if (h && h.outward >= .15) {
       const s = state.stickers[dragging];
@@ -689,10 +736,26 @@ renderer.domElement.addEventListener('pointermove', e => {
     }
     return;
   }
+  if (state.step === 'stickers' && !state.busy) {
+    const h = hit(e), over = h ? stickerAt(h) : -1;
+    showTip(over >= 0 ? e : null);
+    renderer.domElement.style.cursor = over >= 0 ? 'grab' : '';
+    return;
+  }
   if (state.step !== 'peel' || state.busy) { if (state.step !== 'peel') U.uHover.value = -1; return; }
   const h = hit(e);
   U.uHover.value = h ? stickerAt(h) : -1;
 });
+// A nudge over a placed sticker, so it is clear they can be moved.
+const tipEl = document.querySelector('#tip');
+function showTip(e) {
+  if (!e) { tipEl.hidden = true; return; }
+  const box = renderer.domElement.getBoundingClientRect();
+  tipEl.style.left = (e.clientX - box.left) + 'px';
+  tipEl.style.top = (e.clientY - box.top) + 'px';
+  tipEl.hidden = false;
+}
+renderer.domElement.addEventListener('pointerleave', () => showTip(null));
 
 /* ----------------------------------------------------------------- loop */
 window.addEventListener('error', e => { const el = document.querySelector('#error'); el.hidden = false; el.textContent = 'Something went wrong in the studio: ' + e.message; });
