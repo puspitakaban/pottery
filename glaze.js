@@ -103,6 +103,8 @@ const U = {
   uGlazed:     { value: 0 },
   uWet:        { value: 0 },
   uFired:      { value: 0 },
+  uWaxOn:      { value: 0 },
+  uHeat:       { value: 0 },
   uRun:        { value: 0 },        // how far the melt creeps down, in model units
   uCount:      { value: 0 },
   uHover:      { value: -1 },
@@ -126,7 +128,7 @@ clayMat.onBeforeCompile = shader => {
     .replace('#include <common>', `#include <common>
       varying vec3 vCupPos; varying vec3 vCupNrm;
       uniform vec3 uClayRaw, uClayFired, uGlazeRaw, uGlazeFired;
-      uniform float uDip, uGlazed, uWet, uFired, uRun;
+      uniform float uDip, uGlazed, uWet, uFired, uRun, uWaxOn, uHeat;
       uniform int uCount, uHover;
       uniform vec4 uStickerA[${MAX_STICKERS}];
       uniform vec4 uStickerB[${MAX_STICKERS}];
@@ -135,8 +137,14 @@ clayMat.onBeforeCompile = shader => {
     .replace('#include <color_fragment>', `#include <color_fragment>
       float cupTheta = atan(vCupPos.z, vCupPos.x);
       vec2 cupRadial = vec2(vCupPos.x, vCupPos.z);
-      // Stickers only take on the outside wall, where the normal points away from the axis.
-      float cupOut = step(0.12, dot(normalize(vec2(vCupNrm.x, vCupNrm.z) + 1e-5), normalize(cupRadial + 1e-5)));
+      // Is this the outside wall? Only where the normal genuinely points away from
+      // the axis. On the inner floor and the underside the normal is vertical, so
+      // its radial part is noise — those must not read as outside.
+      vec2 cupNormalRadial = vec2(vCupNrm.x, vCupNrm.z);
+      float cupRadialPart = length(cupNormalRadial);
+      float cupFacing = cupRadialPart > 1e-3
+        ? dot(cupNormalRadial / cupRadialPart, normalize(cupRadial + 1e-5)) : 0.0;
+      float cupOut = step(0.12, cupFacing) * step(0.25, cupRadialPart);
       float resist = 0.0, vinyl = 0.0, lift = 0.0;
       for (int i = 0; i < ${MAX_STICKERS}; i++) {
         if (i >= uCount) break;
@@ -154,20 +162,32 @@ clayMat.onBeforeCompile = shader => {
       // In the kiln the glaze melts and runs down the pot — further in some places than others.
       float cupDrip = pow(max(0.0, 0.5 + 0.5 * sin(cupTheta * 4.0 + 1.3) * sin(cupTheta * 1.7 + 0.2)), 1.6);
       cupLine -= uRun * uFired * (0.55 + 0.9 * cupDrip);
-      float cupGlaze = uGlazed * smoothstep(cupLine - 0.012, cupLine + 0.012, vCupPos.y) * (1.0 - resist);
+      float cupAbove = smoothstep(cupLine - 0.012, cupLine + 0.012, vCupPos.y);
+      // The cavity is glazed from the rim to the floor; only the outside and the
+      // foot are waxed, so only they stay bare below the line.
+      float cupInside = (1.0 - cupOut) * step(-0.3, vCupNrm.y);
+      float cupGlaze = uGlazed * (1.0 - resist) * max(cupInside, cupAbove);
       float cupGrain = cupHash(floor(vCupPos * 165.0));
       vec3 cupClay = mix(uClayRaw, uClayFired, uFired) * (0.93 + 0.14 * cupGrain);
       vec3 cupGl = mix(uGlazeRaw, uGlazeFired, uFired);
       cupGl *= 1.0 - 0.34 * step(0.988, cupGrain) * uFired;
       cupGl = mix(cupGl, cupGl * 0.82, smoothstep(cupLine + 0.12, cupLine + 0.01, vCupPos.y) * 0.6);
       vec3 cupCol = mix(cupClay, cupGl, cupGlaze);
-      cupCol = mix(cupCol, vec3(0.955, 0.945, 0.925), vinyl * 0.94);
-      cupCol = mix(cupCol, vec3(0.98, 0.60, 0.33), lift * 0.40);
-      diffuseColor.rgb = cupCol;`)
+      // Wax sits on the bare clay below the line until the firing burns it off.
+      float cupWax = uWaxOn * (1.0 - cupAbove) * (1.0 - cupInside) * (1.0 - uFired);
+      cupCol = mix(cupCol, mix(cupCol, vec3(0.94, 0.84, 0.56), 0.58), cupWax);
+      // a crisp brushed edge where the wax stops
+      cupCol *= 1.0 - 0.18 * uWaxOn * (1.0 - uFired) * (1.0 - cupInside) *
+        (1.0 - smoothstep(0.0, 0.016, abs(vCupPos.y - cupLine)));
+      cupCol = mix(cupCol, vec3(0.07, 0.07, 0.08), vinyl * 0.96);
+      cupCol = mix(cupCol, vec3(0.96, 0.42, 0.10), lift * 0.5);
+      // at temperature the colour of the clay stops mattering: it is just hot
+      diffuseColor.rgb = mix(cupCol, cupCol * 0.18, uHeat);`)
     .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
       float cupUnfired = mix(0.84, 0.30, uWet);
       roughnessFactor = mix(0.93, mix(cupUnfired, 0.17, uFired), cupGlaze);
-      roughnessFactor = mix(roughnessFactor, 0.34, vinyl);`)
+      roughnessFactor = mix(roughnessFactor, 0.30, cupWax);
+      roughnessFactor = mix(roughnessFactor, 0.38, vinyl);`)
     .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
       #ifdef USE_CLEARCOAT
         material.clearcoat = cupGlaze * max(uFired, uWet * 0.8) * 0.62;
@@ -175,6 +195,19 @@ clayMat.onBeforeCompile = shader => {
       #endif`);
 };
 clayMat.customProgramCacheKey = () => 'pk-glaze-studio';
+
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+function tween(seconds, apply) {
+  return new Promise(resolve => {
+    const start = performance.now();
+    (function tick(now) {
+      const t = Math.min(1, (now - start) / (seconds * 1000));
+      apply(t);
+      if (t < 1) requestAnimationFrame(tick); else resolve();
+    })(start);
+  });
+}
 
 /* ------------------------------------------------------------- the scene */
 const host = document.querySelector('#viewer');
@@ -218,6 +251,32 @@ bucketFloor.rotation.x = -Math.PI / 2; bucketFloor.position.y = -2.7; bath.add(b
 const rim = new THREE.Mesh(new THREE.TorusGeometry(2.08, .05, 10, 90),
   new THREE.MeshStandardMaterial({ color: 0x6f6861, roughness: .55, metalness: .25 }));
 rim.rotation.x = Math.PI / 2; bath.add(rim);
+
+/* a toothpick, for picking the stickers back off */
+const toothpick = new THREE.Group();
+{
+  const wood = new THREE.MeshStandardMaterial({ color: 0xd8b98a, roughness: .78 });
+  const stick = new THREE.Mesh(new THREE.CylinderGeometry(.014, .05, 1.25, 14), wood);
+  stick.position.y = .625;
+  toothpick.add(stick);
+}
+toothpick.visible = false; scene.add(toothpick);
+
+/* the glow the pot throws off at top temperature */
+const glowCanvas = document.createElement('canvas');
+glowCanvas.width = glowCanvas.height = 256;
+{
+  const c = glowCanvas.getContext('2d'), grad = c.createRadialGradient(128, 128, 0, 128, 128, 128);
+  grad.addColorStop(0, 'rgba(255,255,255,1)');
+  grad.addColorStop(.25, 'rgba(255,190,90,.75)');
+  grad.addColorStop(.6, 'rgba(255,110,20,.25)');
+  grad.addColorStop(1, 'rgba(255,80,0,0)');
+  c.fillStyle = grad; c.fillRect(0, 0, 256, 256);
+}
+const glow = new THREE.Sprite(new THREE.SpriteMaterial({
+  map: new THREE.CanvasTexture(glowCanvas), color: 0xff8a2a, transparent: true, opacity: 0,
+  blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }));
+glow.scale.set(11, 11, 1); glow.renderOrder = -1; scene.add(glow);
 
 /* ------------------------------------------------------------ cup fitting */
 const cupRoot = new THREE.Group(); scene.add(cupRoot);
@@ -273,13 +332,14 @@ function setView(name) {
     wantTarget.set(0, worldScale * unitHeight / 2, 0);
     viewRadius = worldScale * cupRadius * 1.08;
   } else if (name === 'bath') {
-    wantFlip = Math.PI; wantTarget.set(0, -.75, 0); viewRadius = 3.15;
+    wantFlip = Math.PI; wantLift = worldScale * unitHeight + .9;
+    wantTarget.set(0, -.4, 0); viewRadius = 3.3;
   }
   resize();
 }
 
 /* --------------------------------------------------------------- state */
-const state = { step: 'pick', cupId: 1, stickers: [], pattern: 0, selected: -1, fromList: false, glaze: 0, dipUnits: 0, fired: false };
+const state = { step: 'pick', cupId: 1, stickers: [], pattern: 0, selected: -1, fromList: false, glaze: 0, waxCm: .8, busy: false };
 
 function syncStickers() {
   U.uCount.value = state.stickers.length;
@@ -299,7 +359,7 @@ function setGlaze(i) {
 /* ----------------------------------------------------------- the panels */
 const panels = {}, rail = [...document.querySelectorAll('#steps li')];
 for (const el of document.querySelectorAll('.panel-body')) panels[el.id.replace('panel-', '')] = el;
-const ORDER = ['pick', 'stickers', 'glaze', 'dip', 'dry', 'peel', 'fire', 'done'];
+const ORDER = ['pick', 'stickers', 'wax', 'dip', 'dry', 'peel', 'fire', 'done'];
 
 function go(step) {
   state.step = step;
@@ -309,12 +369,14 @@ function go(step) {
   document.body.classList.toggle('placing', step === 'stickers');
   document.body.classList.toggle('picking', step === 'peel');
   controls.enabled = true;
-  if (step === 'pick' || step === 'stickers' || step === 'glaze') setView('bench');
-  if (step === 'dip') setView('bath');
-  if (step === 'dry' || step === 'peel' || step === 'fire' || step === 'done') { setView('bench'); wantFlip = 0; }
-  const hints = { pick: 'Drag to turn the piece', stickers: 'Turn it, then click where the sticker goes',
-    glaze: 'Drag to turn the piece', dip: 'Use the slider to lower it in', dry: 'Hands off',
-    peel: 'Click a sticker to pick it out', fire: 'Stand back', done: 'Drag to turn it over' };
+  if (step !== 'dip') { setView('bench'); bath.visible = false; }
+  toothpick.visible = step === 'peel';
+  for (const a of document.querySelectorAll('.stage-arrow')) a.hidden = step !== 'pick';
+  U.uWaxOn.value = ORDER.indexOf(step) >= ORDER.indexOf('wax') ? 1 : 0;
+  if (step === 'wax') updateWax();
+  const hints = { pick: 'Drag to turn the piece', stickers: 'Click to place, drag to move',
+    wax: 'Drag to turn the piece', dip: 'Straight under and out', dry: 'Hands off',
+    peel: 'Click a sticker to flick it off', fire: 'Stand back', done: 'Drag to turn it over' };
   document.querySelector('#hint').textContent = hints[step] || '';
   if (step === 'dry') runDry();
   if (step === 'peel') startPeel();
@@ -327,11 +389,12 @@ function toast(message) {
 }
 
 /* 1 — piece */
-document.querySelectorAll('#cup-choices button').forEach(b => b.onclick = () => {
-  state.cupId = Number(b.dataset.cup);
-  document.querySelectorAll('#cup-choices button').forEach(o => o.setAttribute('aria-pressed', String(o === b)));
-  loadCup(state.cupId); setView('bench');
-});
+function showCup(id) {
+  state.cupId = ((id - 1 + objects.length) % objects.length) + 1;
+  loadCup(state.cupId); setView('bench'); updateWax();
+}
+document.querySelector('#cup-prev').onclick = () => showCup(state.cupId - 1);
+document.querySelector('#cup-next').onclick = () => showCup(state.cupId + 1);
 document.querySelector('#pick-next').onclick = () => go('stickers');
 
 /* 2 — resist */
@@ -363,7 +426,7 @@ function refreshStickerUI() {
   state.stickers.forEach((s, i) => {
     const li = document.createElement('li');
     li.dataset.sel = String(i === state.selected);
-    li.append(PATTERNS[s.pattern][0] + ' ' + unitsToCm(s.size).toFixed(1) + ' cm');
+    li.append(PATTERNS[s.pattern][0]);
     const x = document.createElement('button');
     x.type = 'button'; x.textContent = '×'; x.setAttribute('aria-label', 'Remove ' + PATTERNS[s.pattern][0]);
     x.onclick = e => { e.stopPropagation(); state.stickers.splice(i, 1); state.selected = -1; syncStickers(); refreshStickerUI(); };
@@ -371,17 +434,34 @@ function refreshStickerUI() {
     li.append(x); list.append(li);
   });
   sizeWrap.hidden = state.selected < 0;
-  if (state.selected >= 0) document.querySelector('#size-val').textContent = unitsToCm(state.stickers[state.selected].size).toFixed(1) + ' cm';
 }
 sizeInput.oninput = () => {
   if (state.selected < 0) return;
   state.stickers[state.selected].size = cmToUnits(Number(sizeInput.value) / 100);
   syncStickers(); refreshStickerUI();
 };
-document.querySelector('#stickers-next').onclick = () => { state.selected = -1; syncStickers(); go('glaze'); };
-document.querySelector('#stickers-skip').onclick = () => { state.stickers = []; state.selected = -1; syncStickers(); refreshStickerUI(); go('glaze'); };
+document.querySelector('#stickers-next').onclick = () => { state.selected = -1; refreshStickerUI(); go('wax'); };
+document.querySelector('#stickers-skip').onclick = () => { state.stickers = []; state.selected = -1; syncStickers(); refreshStickerUI(); go('wax'); };
 
-/* 3 — glaze */
+/* 3 — wax the foot */
+const waxInput = document.querySelector('#wax');
+function updateWax() {
+  state.waxCm = Number(waxInput.value) / 100;
+  U.uDip.value = state.waxCm * unitsPerCm;
+  document.querySelector('#wax-val').textContent = state.waxCm.toFixed(1) + ' cm';
+  const warn = document.querySelector('#wax-warn'), ok = document.querySelector('#wax-ok');
+  const thin = state.waxCm < .5, thick = state.waxCm > REAL_HEIGHT_CM[state.cupId] * .45;
+  warn.hidden = !(thin || thick); ok.hidden = thin || thick;
+  if (thin) warn.textContent = 'Not enough. The melt runs about 3 mm down in the kiln, so a band this thin '
+    + 'ends up glazed to the shelf — give the foot at least 0.5 cm.';
+  else if (thick) warn.textContent = 'That is a lot of bare pot. It will fire fine, it will just look like '
+    + 'you ran out of glaze.';
+  document.querySelector('#wax-next').disabled = thin;
+}
+waxInput.oninput = updateWax;
+document.querySelector('#wax-next').onclick = () => go('dip');
+
+/* 4 — pick a bucket and dunk it */
 const swatchBox = document.querySelector('#glaze-swatches');
 GLAZES.forEach((g, i) => {
   const b = document.createElement('button');
@@ -394,46 +474,24 @@ GLAZES.forEach((g, i) => {
   };
   swatchBox.append(b);
 });
-document.querySelector('#glaze-next').onclick = () => { bath.visible = true; go('dip'); updateDip(); };
-
-/* 4 — dip */
-const dipInput = document.querySelector('#dip');
-function updateDip() {
-  const maxCm = REAL_HEIGHT_CM[state.cupId] * .97;
-  const inCm = Number(dipInput.value) / 100 * maxCm;            // how far the rim is under
-  const bareCm = Math.max(0, REAL_HEIGHT_CM[state.cupId] - inCm);
-  state.dipUnits = bareCm * unitsPerCm;
-  document.querySelector('#dip-val').textContent = inCm.toFixed(1) + ' cm in';
-  document.querySelector('#base-val').textContent = bareCm.toFixed(1) + ' cm';
-  const warn = document.querySelector('#dip-warn'), ok = document.querySelector('#dip-ok'), btn = document.querySelector('#dip-go');
-  const tooDeep = bareCm < .5, tooShallow = inCm < .8;
-  warn.hidden = !(tooDeep || tooShallow); ok.hidden = tooDeep || tooShallow;
-  if (tooDeep) warn.textContent = 'Too deep. In the kiln the glaze melts and runs about 3 mm further down, onto the foot and then onto the shelf, and the pot is stuck there forever — leave at least 0.5 cm of dry base.';
-  else if (tooShallow) warn.textContent = 'Barely wet. Lower it in far enough to be worth firing.';
-  btn.disabled = tooDeep || tooShallow;
-  // Upside down above the bucket: the surface of the glaze sits at y = 0.
-  wantLift = worldScale * state.dipUnits;
-  U.uDip.value = state.dipUnits;
-}
-dipInput.oninput = updateDip;
-document.querySelector('#dip-go').onclick = () => {
+document.querySelector('#dip-go').onclick = async () => {
+  if (state.busy) return;
+  state.busy = true;
+  const button = document.querySelector('#dip-go'); button.disabled = true;
+  controls.enabled = false;
+  bath.visible = true; setView('bath');
+  await wait(760);                                             // let it turn over above the bucket
+  const hover = wantLift, under = -worldScale * 0.55;          // fully below the surface
+  await tween(.95, t => { wantLift = hover + (under - hover) * ease(t); });
+  await wait(420);
   U.uGlazed.value = 1; U.uWet.value = 1;
   for (const s of state.stickers) s.masked = s.attached;
   syncStickers();
-  dipInput.disabled = true;
-  lift(1.1).then(() => { bath.visible = false; dipInput.disabled = false; go('dry'); });
+  await tween(1.15, t => { wantLift = under + (hover + 1.4 - under) * ease(t); });
+  await wait(260);
+  bath.visible = false; button.disabled = false; controls.enabled = true; state.busy = false;
+  go('dry');
 };
-// Raise the pot clear of the bucket, then set it back on the bench.
-function lift(seconds) {
-  return new Promise(resolve => {
-    const from = wantLift, start = performance.now();
-    (function tick(now) {
-      const t = Math.min(1, (now - start) / (seconds * 1000));
-      wantLift = from + (worldScale * unitHeight + 1.6) * Math.sin(t * Math.PI * .5);
-      if (t < 1) requestAnimationFrame(tick); else resolve();
-    })(start);
-  });
-}
 
 /* 5 — dry */
 function runDry() {
@@ -448,7 +506,43 @@ function runDry() {
   })(start);
 }
 
-/* 6 — peel */
+/* 6 — peel, with a toothpick */
+const UP = new THREE.Vector3(0, 1, 0);
+const pickTarget = { position: new THREE.Vector3(2.6, 2.4, 2.2), quaternion: new THREE.Quaternion() };
+let pickHeld = false;
+
+function stickerAnchor(s) {
+  const local = new THREE.Vector3(s.radius * Math.cos(s.theta), s.y, s.radius * Math.sin(s.theta));
+  const point = inner.localToWorld(local);
+  const dir = new THREE.Vector3(Math.cos(s.theta), 0, Math.sin(s.theta)).transformDirection(inner.matrixWorld).normalize();
+  return { point, dir };
+}
+function aimPick(point, dir, gap, tilt = 0) {
+  // held at a diagonal, up and across the surface, so it never reads end-on
+  const across = new THREE.Vector3().crossVectors(UP, dir).normalize();
+  const aim = dir.clone().addScaledVector(UP, .8).addScaledVector(across, .42).normalize();
+  if (tilt) aim.addScaledVector(UP, tilt).normalize();
+  const q = new THREE.Quaternion().setFromUnitVectors(UP, aim);
+  return { position: point.clone().addScaledVector(dir, gap), quaternion: q };
+}
+function restPick() {
+  const dir = new THREE.Vector3(.62, 0, .78).normalize();
+  return aimPick(new THREE.Vector3(2.5, .55, 2.1), dir, 0);
+}
+async function flickOff(i) {
+  const s = state.stickers[i];
+  if (!s || !s.attached) return;
+  state.busy = true; pickHeld = true; controls.enabled = false;
+  const { point, dir } = stickerAnchor(s);
+  const set = (gap, tilt) => { const t = aimPick(point, dir, gap, tilt);
+    toothpick.position.copy(t.position); toothpick.quaternion.copy(t.quaternion); };
+  await tween(.22, t => set(.34 - .29 * ease(t), 0));        // in
+  await tween(.13, t => set(.05 - .045 * t, 0));             // press
+  s.attached = false; U.uHover.value = -1; syncStickers(); refreshPeel();
+  await tween(.26, t => set(.005 + .62 * ease(t), 1.5 * t)); // flick away
+  pickHeld = false; state.busy = false; controls.enabled = true;
+  toast(state.stickers.filter(x => x.attached).length ? 'One off' : 'All of them out');
+}
 function startPeel() { refreshPeel(); }
 function refreshPeel() {
   const left = state.stickers.filter(s => s.attached).length;
@@ -458,26 +552,40 @@ function refreshPeel() {
 document.querySelector('#peel-next').onclick = () => go('fire');
 
 /* 7 — fire */
-document.querySelector('#fire-go').onclick = () => {
-  const btn = document.querySelector('#fire-go'); btn.disabled = true;
-  const bar = document.querySelector('#fire-bar'), label = document.querySelector('#fire-timer'), start = performance.now();
-  controls.autoRotate = true; controls.autoRotateSpeed = 1.6;
-  (function tick(now) {
-    const t = Math.min(1, (now - start) / 3000);
+document.querySelector('#fire-go').onclick = async () => {
+  if (state.busy) return;
+  state.busy = true;
+  const button = document.querySelector('#fire-go'); button.disabled = true;
+  const bar = document.querySelector('#fire-bar'), label = document.querySelector('#fire-timer');
+  controls.autoRotate = true; controls.autoRotateSpeed = 1.5;
+  floor.visible = false;
+  const top = worldScale * unitHeight;
+  glow.position.set(0, top * .5, 0);
+  ember.position.set(0, -.35, 0);
+  await tween(3, t => {
     bar.style.width = (t * 100) + '%';
     label.textContent = String(Math.max(0, Math.ceil(3 - t * 3)));
-    const heat = Math.sin(Math.min(1, t / .82) * Math.PI);          // up and back down
-    scene.background.copy(PAPER).lerp(KILN, heat);
-    ember.intensity = heat * 46;
-    clayMat.emissive.setRGB(heat * .85, heat * .26, heat * .05);
-    U.uFired.value = THREE.MathUtils.smoothstep(t, .22, .80);
-    inner.scale.setScalar(worldScale * (1 - .035 * U.uFired.value));  // clay shrinks in the firing
-    if (t < 1) requestAnimationFrame(tick);
-    else {
-      scene.background.copy(PAPER); ember.intensity = 0; clayMat.emissive.setRGB(0, 0, 0);
-      U.uFired.value = 1; controls.autoRotate = false; btn.disabled = false; go('done');
-    }
-  })(start);
+    // the room goes dark, the pot comes up to temperature, then everything cools
+    const dark = THREE.MathUtils.clamp(Math.min(t / .13, (1 - t) / .09), 0, 1);
+    const heat = THREE.MathUtils.smoothstep(t, .13, .58) * (1 - THREE.MathUtils.smoothstep(t, .70, .95));
+    const flicker = 1 + .10 * Math.sin(t * 160) + .06 * Math.sin(t * 271 + 1.3) + .04 * Math.sin(t * 97 + .4);
+    const e = THREE.MathUtils.clamp(heat * flicker, 0, 1.15);
+    scene.background.copy(PAPER).lerp(KILN, dark);
+    U.uHeat.value = Math.min(1, heat * 1.1);
+    clayMat.emissive.setRGB(Math.min(1, e * .95), Math.min(1, Math.pow(e, 1.8) * .34), Math.min(1, Math.pow(e, 4.0) * .07));
+    ember.intensity = e * 4.5;
+    key.intensity = 2.6 - 1.7 * dark; fill.intensity = .9 - .7 * dark;
+    glow.material.opacity = Math.min(.6, e * .55);
+    glow.scale.setScalar(6.5 + e * 3.4 + Math.sin(t * 120) * .18);
+    renderer.toneMappingExposure = .95 - .12 * dark + e * .06;
+    U.uFired.value = THREE.MathUtils.smoothstep(t, .22, .82);
+    inner.scale.setScalar(worldScale * (1 - .035 * U.uFired.value));   // clay shrinks in the firing
+  });
+  scene.background.copy(PAPER); ember.intensity = 0; glow.material.opacity = 0; U.uHeat.value = 0;
+  clayMat.emissive.setRGB(0, 0, 0); key.intensity = 2.6; fill.intensity = .9;
+  renderer.toneMappingExposure = .95; floor.visible = true;
+  U.uFired.value = 1; controls.autoRotate = false; button.disabled = false; state.busy = false;
+  go('done');
 };
 
 /* 8 — done */
@@ -486,7 +594,7 @@ function finish() {
   const peeled = state.stickers.length;
   document.querySelector('#done-text').textContent =
     piece.name + ' in ' + g.name.toLowerCase() + (peeled ? ', with ' + peeled + ' resist ' + (peeled === 1 ? 'shape' : 'shapes') + ' in bare clay' : '') +
-    '. The melt ran 3 mm down in the firing, leaving ' + Math.max(0, state.dipUnits / unitsPerCm - GLAZE_RUN_CM).toFixed(1) +
+    '. The wax burnt off and the melt ran 3 mm down, leaving ' + Math.max(0, state.waxCm - GLAZE_RUN_CM).toFixed(1) +
     ' cm of dry foot. Turn it over and look at how the glaze pooled and dripped above the base.';
 }
 document.querySelector('#download').onclick = () => {
@@ -502,10 +610,11 @@ document.querySelector('#download').onclick = () => {
   toast('Saved as a JPEG');
 };
 document.querySelector('#restart').onclick = () => {
-  state.stickers = []; state.selected = -1; state.dipUnits = 0; state.pattern = 0;
-  U.uGlazed.value = 0; U.uWet.value = 0; U.uFired.value = 0; U.uDip.value = 999;
+  state.stickers = []; state.selected = -1; state.pattern = 0; state.busy = false;
+  U.uGlazed.value = 0; U.uWet.value = 0; U.uFired.value = 0; U.uWaxOn.value = 0;
   syncStickers(); refreshStickerUI();
-  dipInput.value = '0'; bath.visible = false;
+  waxInput.value = '80'; bath.visible = false;
+  inner.scale.setScalar(worldScale);
   document.querySelector('#fire-bar').style.width = '0'; document.querySelector('#dry-bar').style.width = '0';
   document.querySelector('#fire-timer').textContent = '3'; document.querySelector('#dry-timer').textContent = '3';
   loadCup(state.cupId); go('pick');
@@ -538,9 +647,21 @@ function stickerAt(h) {
   }
   return -1;
 }
-renderer.domElement.addEventListener('pointerdown', e => { downAt = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+let dragging = -1;
+renderer.domElement.addEventListener('pointerdown', e => {
+  if (state.busy) return;
+  downAt = { x: e.clientX, y: e.clientY, t: performance.now() };
+  if (state.step !== 'stickers') return;
+  const h = hit(e); if (!h) return;
+  const i = stickerAt(h);
+  if (i < 0) return;
+  dragging = i; state.selected = i; state.fromList = false;
+  sizeInput.value = String(Math.round(unitsToCm(state.stickers[i].size) * 100));
+  controls.enabled = false; refreshStickerUI();
+});
 renderer.domElement.addEventListener('pointerup', e => {
-  if (!downAt) return;
+  if (dragging >= 0) { dragging = -1; controls.enabled = true; downAt = null; return; }
+  if (!downAt || state.busy) return;
   const moved = Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y), held = performance.now() - downAt.t;
   downAt = null;
   if (moved > 6 || held > 600) return;                            // that was a drag, not a click
@@ -555,13 +676,20 @@ renderer.domElement.addEventListener('pointerup', e => {
   } else if (state.step === 'peel') {
     const i = stickerAt(h);
     if (i < 0) { toast('Click right on a sticker'); return; }
-    state.stickers[i].attached = false; U.uHover.value = -1;
-    syncStickers(); refreshPeel();
-    toast(state.stickers.filter(s => s.attached).length ? 'One off' : 'All of them out');
+    flickOff(i);
   }
 });
 renderer.domElement.addEventListener('pointermove', e => {
-  if (state.step !== 'peel') { U.uHover.value = -1; return; }
+  if (dragging >= 0) {
+    const h = hit(e);
+    if (h && h.outward >= .15) {
+      const s = state.stickers[dragging];
+      s.theta = h.theta; s.y = h.local.y; s.radius = h.radius;
+      syncStickers();
+    }
+    return;
+  }
+  if (state.step !== 'peel' || state.busy) { if (state.step !== 'peel') U.uHover.value = -1; return; }
   const h = hit(e);
   U.uHover.value = h ? stickerAt(h) : -1;
 });
@@ -569,7 +697,7 @@ renderer.domElement.addEventListener('pointermove', e => {
 /* ----------------------------------------------------------------- loop */
 window.addEventListener('error', e => { const el = document.querySelector('#error'); el.hidden = false; el.textContent = 'Something went wrong in the studio: ' + e.message; });
 try {
-  loadCup(1); setGlaze(0); setView('bench'); resize();
+  loadCup(1); setGlaze(0); setView('bench'); resize(); updateWax(); U.uWaxOn.value = 0;
   camera.position.set(.30, .24, 1).normalize().multiplyScalar(wantDistance);
   controls.target.copy(wantTarget); controls.update();
   new ResizeObserver(resize).observe(host);
@@ -583,6 +711,14 @@ try {
     if (Math.abs(d - wantDistance) > .01) camera.position.sub(controls.target).setLength(d + (wantDistance - d) * .12).add(controls.target);
     controls.update();
     cupRoot.updateWorldMatrix(true, true);
+    if (state.step === 'peel' && !pickHeld) {
+      const i = U.uHover.value;
+      const s = i >= 0 ? state.stickers[i] : null;
+      const want = s && s.attached ? (({ point, dir }) => aimPick(point, dir, .26))(stickerAnchor(s)) : restPick();
+      pickTarget.position.copy(want.position); pickTarget.quaternion.copy(want.quaternion);
+      toothpick.position.lerp(pickTarget.position, .2);
+      toothpick.quaternion.slerp(pickTarget.quaternion, .2);
+    }
     U.uCupInverse.value.copy(inner.matrixWorld).invert();
     floor.visible = camera.position.y > floor.position.y + .05 && !bath.visible;
     renderer.render(scene, camera);
