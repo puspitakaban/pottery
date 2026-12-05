@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Glaze one of five bisque-fired cups yourself: mask it with resist stickers, dip it in a bucket of glaze, let it dry, peel, and fire.">
+  <title>The glaze studio — PK's Potteries</title>
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./glaze.css">
+  <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body class="studio-page">
+
+  <header class="studio-top">
+    <a class="back" href="./index.html">&#8592; PK's Potteries</a>
+    <h1>The glaze <span>studio</span></h1>
+    <p class="sub">Pick one of my five pots and glaze it the way I did: mask it with resist stickers, dip it
+      in a bucket, wait for it to dry, peel the stickers off, and fire it. Take a photograph home at the end.</p>
+  </header>
+
+  <div class="studio">
+    <div class="stage-wrap">
+      <div id="viewer" tabindex="0" aria-label="Interactive 3D ceramic piece. Drag to rotate.">
+        <p id="loading" role="status">Setting up the studio…</p>
+      </div>
+      <p class="hint" id="hint">Drag to turn the piece</p>
+      <div id="toast" role="status" aria-live="polite"></div>
+    </div>
+
+    <aside class="panel">
+      <ol class="steps" id="steps" aria-label="Steps">
+        <li data-step="pick">1 Piece</li>
+        <li data-step="stickers">2 Resist</li>
+        <li data-step="glaze">3 Glaze</li>
+        <li data-step="dip">4 Dip</li>
+        <li data-step="dry">5 Dry</li>
+        <li data-step="peel">6 Peel</li>
+        <li data-step="fire">7 Fire</li>
+        <li data-step="done">8 Done</li>
+      </ol>
+
+      <section class="panel-body" id="panel-pick">
+        <h2>Choose a piece</h2>
+        <p>All five are <strong>bisqueware</strong>: thrown, dried, and fired once already. That first firing
+          takes the raw clay — greenware — and makes it hard enough to handle, but it is still bare terracotta,
+          porous and chalky. Nothing here is glazed yet. That is your job.</p>
+        <div class="choices" id="cup-choices">
+          <button data-cup="1" aria-pressed="true">Purple fin cup <small>tall · fin handle</small></button>
+          <button data-cup="2" aria-pressed="false">Turquoise cup <small>paddle handle</small></button>
+          <button data-cup="3" aria-pressed="false">Cat mug <small>loop handle</small></button>
+          <button data-cup="4" aria-pressed="false">Brown tumbler <small>straight sides</small></button>
+          <button data-cup="5" aria-pressed="false">Small cup <small>rounded · short</small></button>
+        </div>
+        <button class="go" id="pick-next">Take it to the bench</button>
+      </section>
+
+      <section class="panel-body" id="panel-stickers" hidden>
+        <h2>Mask it with resist</h2>
+        <p>Wherever a sticker sits, glaze cannot reach the clay. Peel it off after the dip and the bare
+          terracotta shows through as a shape. Pick a pattern, <strong>turn the pot</strong>, then click the
+          spot you want it.</p>
+        <p class="fine">Patterns</p>
+        <div class="stickers" id="sticker-patterns" aria-label="Resist patterns"></div>
+        <p class="counter" id="sticker-count">0 of 8 placed</p>
+        <ul class="placed" id="placed-list"></ul>
+        <label class="slider" id="size-wrap" hidden>
+          <span class="lab">Size (4 cm up) <span class="val" id="size-val">4.0 cm</span></span>
+          <input type="range" id="size" min="400" max="900" value="400">
+        </label>
+        <div class="row">
+          <button class="go" id="stickers-next">Done masking</button>
+          <button class="ghost" id="stickers-skip">No stickers</button>
+        </div>
+      </section>
+
+      <section class="panel-body" id="panel-glaze" hidden>
+        <h2>Pick a bucket</h2>
+        <p>Five glazes, sampled off my own pots. In the bucket they are all a chalky pastel slurry — the
+          colour you see here is the colour they come out of the kiln, not the colour going in.</p>
+        <div class="swatches" id="glaze-swatches" aria-label="Glazes"></div>
+        <p class="note" id="glaze-note">Plum — the one on my fin cup. Breaks paler over edges.</p>
+        <button class="go" id="glaze-next">Carry it to the bucket</button>
+      </section>
+
+      <section class="panel-body" id="panel-dip" hidden>
+        <h2>Dip it</h2>
+        <p>Hold it upside down by the foot and lower it in. Rim first, so the glaze runs off the way it
+          should and your fingers stay out of the bucket. Leave dry base: the melt creeps down about 3 mm
+          in the firing, and anything that reaches the shelf stays there.</p>
+        <label class="slider">
+          <span class="lab">How deep <span class="val" id="dip-val">0.0 cm in</span></span>
+          <input type="range" id="dip" min="0" max="100" value="0">
+        </label>
+        <p class="fine">Bare base left <span id="base-val" style="text-transform:none;letter-spacing:0;font:400 15px var(--serif);color:var(--ink)">—</span></p>
+        <div class="warn" id="dip-warn" hidden></div>
+        <div class="ok-note" id="dip-ok" hidden>Good — that leaves enough dry foot to stand on the kiln shelf.</div>
+        <button class="go" id="dip-go" disabled>Lift it out</button>
+      </section>
+
+      <section class="panel-body" id="panel-dry" hidden>
+        <h2>Let it dry</h2>
+        <p>The bisque drinks the water straight out of the glaze. Touch it now and you lift a fingerprint
+          off it that will be there forever.</p>
+        <p class="timer" id="dry-timer">3</p>
+        <div class="bar"><i id="dry-bar"></i></div>
+        <p class="note">Going from wet and glossy to chalky and matte.</p>
+      </section>
+
+      <section class="panel-body" id="panel-peel" hidden>
+        <h2>Pick the stickers out</h2>
+        <p>With a needle tool, lift each sticker off the dry glaze. Underneath is the bare clay it has been
+          protecting. Click each one to pick it out.</p>
+        <p class="counter" id="peel-count">0 left</p>
+        <button class="go" id="peel-next" disabled>Into the kiln</button>
+      </section>
+
+      <section class="panel-body" id="panel-fire" hidden>
+        <h2>Fire it</h2>
+        <p>A glaze firing takes about twelve hours up and a day to cool. You get three seconds. The glaze
+          melts to glass, the colour arrives, the clay body darkens — and the whole coat slumps about 3 mm
+          down the pot, further where it went on thick.</p>
+        <p class="timer" id="fire-timer">3</p>
+        <div class="bar"><i id="fire-bar"></i></div>
+        <button class="go" id="fire-go">Load the kiln</button>
+      </section>
+
+      <section class="panel-body" id="panel-done" hidden>
+        <h2>Out of the kiln</h2>
+        <p id="done-text">Turn it over, look inside, see how the glaze pooled above the foot.</p>
+        <div class="row">
+          <button class="go" id="download">Download a JPEG</button>
+          <button class="ghost" id="restart">Glaze another</button>
+        </div>
+        <p class="note">Mine are on the <a href="./index.html" style="text-decoration:underline;text-underline-offset:3px">front page</a>, if you want to compare.</p>
+      </section>
+    </aside>
+  </div>
+
+  <p id="error" role="alert" hidden></p>
+  <script type="module" src="./glaze.js"></script>
+</body>
+</html>

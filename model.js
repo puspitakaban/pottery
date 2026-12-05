@@ -3,11 +3,10 @@ import { createCup as purpleCup } from './purple.js';
 
 export const objects = [
   { id:1, name:'Purple fin cup', file:'purple-cup', description:'Purple glaze · solid dark fin handle' },
-  { id:2, name:'Turquoise leaf cup', file:'turquoise-cup', description:'Turquoise glaze · terracotta cat motif' },
+  { id:2, name:'Turquoise leaf cup', file:'turquoise-cup', description:'Turquoise glaze · broad cupped paddle handle' },
   { id:3, name:'Speckled cat mug', file:'cat-mug', description:'Pale speckled glaze · painted cats' },
   { id:4, name:'Brown tumbler', file:'brown-tumbler', description:'Straight sides · two inward dents' },
-  { id:5, name:'Speckled small cup', file:'speckled-bowl', description:'Rounded small cup · iron-rich rim' },
-  { id:6, name:'Ceramic pumpkin', file:'ceramic-pumpkin', description:'Ivory speckled glaze · curled black stem' }
+  { id:5, name:'Speckled small cup', file:'speckled-bowl', description:'Rounded small cup · iron-rich rim' }
 ];
 
 // Y-up; dimensions inferred from photographs. One top radius is about one unit.

@@ -175,13 +175,6 @@ export function createCup(THREE, id=1, { textures=true }={}) {
     for(let i=0;i<steps;i++){const a=i*stride,b=a+around,v=new THREE.Vector3().fromBufferAttribute(normals,a).add(new THREE.Vector3().fromBufferAttribute(normals,b)).normalize();normals.setXYZ(a,v.x,v.y,v.z);normals.setXYZ(b,v.x,v.y,v.z);}
     const handle=material('turquoise-handle',.28);handle.bumpScale=.004;
     mesh(g,handle,'Broad cupped paddle handle with low flared root and rounded tip');
-    // Exposed terracotta cat-head motif visible on one side.
-    const cat=new THREE.Shape(); cat.moveTo(-.30,-.21);cat.quadraticCurveTo(-.34,.02,-.28,.28);
-    cat.quadraticCurveTo(-.24,.33,-.08,.17);cat.quadraticCurveTo(.02,.14,.10,.20);
-    cat.quadraticCurveTo(.29,.37,.30,.24);cat.lineTo(.29,-.15);cat.quadraticCurveTo(.30,-.26,0,-.25);cat.quadraticCurveTo(-.24,-.26,-.30,-.21);
-    const flat=new THREE.ShapeGeometry(cat,36),a=flat.attributes.position;
-    for(let i=0;i<a.count;i++){const x=a.getX(i),y=a.getY(i); a.setXYZ(i,x,y+.79,Math.sqrt(.964**2-x*x)+.007);flat.attributes.uv.setXY(i,.5+x*.5,.5+y*.5);}
-    flat.computeVertexNormals();mesh(flat,material('clay',.65),'Terracotta cat-head resist motif');
   }
   if(id===3) {
     // Oval pulled-clay loop; endpoints embedded into the mug wall.

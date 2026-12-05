@@ -3,33 +3,56 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Six photo-guided ceramic models. Rotate each piece and inspect its interior, handle and base.">
-  <title>Pottery in 3D</title>
+  <meta name="description" content="Five ceramic pieces from a summer pottery class, rebuilt as 3D models you can rotate and inspect.">
+  <title>PK's Potteries</title>
   <link rel="stylesheet" href="./style.css">
   <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body>
-  <header>
-    <a class="wordmark" href="./">Pottery <span>in 3D</span></a>
-    <nav aria-label="Choose a ceramic object">
+  <h1 class="wordmark">PK's <span>Potteries</span></h1>
+
+  <section class="intro" aria-label="About these pieces">
+    <p>This summer I tried a pottery class. It took me a while to master centring the clay — and longer
+      still to pull a wall that didn't collapse — before I finally built a piece that was functional and
+      not just a lump that had survived the kiln.</p>
+    <p>Cups are my favourite: of everything that comes off the wheel, a cup is the thing people reach for
+      most regularly. Here I pick my five top favourites, along with a little of the story behind each one —
+      the shapes I kept redrawing, the glazes that came out of the kiln as a surprise, the handles I pulled
+      four times before one sat right.</p>
+    <p>While I built this website primarily to document my potteries, I also wanted people to have some fun
+      with them. You can <a href="./glaze.html">mix and match glazes</a> in the studio — mask a pot with
+      resist stickers, dip it, peel, and fire it — to see how a piece would come out. Or scroll down to view
+      the five, each rebuilt from photographs into a real 3D model, so you can turn it, look inside, and tip
+      it over to see the foot.</p>
+  </section>
+
+  <section class="gallery" aria-label="The pieces">
+    <div class="stage">
+      <div id="viewer" tabindex="0" aria-label="Interactive 3D ceramic model. Drag or use arrow keys to rotate. Press Home to reset.">
+        <p id="loading" role="status">Loading ceramic model…</p>
+      </div>
+      <button class="arrow prev" id="prev" aria-label="Previous piece">&#8592;</button>
+      <button class="arrow next" id="next" aria-label="Next piece">&#8594;</button>
+      <p class="hint">Drag to rotate</p>
+    </div>
+
+    <div class="slide-nav" aria-label="Choose a ceramic object">
       <button data-object="1">Purple cup</button>
       <button data-object="2">Turquoise cup</button>
       <button data-object="3">Cat mug</button>
       <button data-object="4">Brown tumbler</button>
       <button data-object="5">Small cup</button>
-      <button data-object="6">Pumpkin</button>
-    </nav>
-  </header>
-  <main id="viewer" tabindex="0" aria-label="Interactive 3D ceramic model. Drag or use arrow keys to rotate. Press Home to reset.">
-    <p id="loading" role="status">Loading ceramic model…</p>
-  </main>
-  <footer>
-    <div class="caption"><h1 id="object-name" aria-live="polite">Purple fin cup</h1><p id="description"></p><p class="hint">Drag to rotate · Arrow keys to turn</p></div>
-    <div class="tools" aria-label="Model controls">
-      <div class="views"><button id="front">Front</button><button id="top">Top</button><button id="bottom">Base</button><button id="reset">Reset</button></div>
-      <button id="spin" aria-pressed="false">Auto rotate</button><a id="download" class="download" href="./exports/purple-cup.glb" download>Download GLB</a>
     </div>
-  </footer>
+
+    <div class="info">
+      <div class="caption">
+        <p class="count" id="count" aria-hidden="true">01 — 06</p>
+        <h2 id="object-name" aria-live="polite">Purple fin cup</h2>
+        <p id="description"></p>
+      </div>
+    </div>
+  </section>
+
   <p id="error" role="alert" hidden></p>
   <script type="module" src="./viewer.js"></script>
 </body>

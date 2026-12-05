@@ -7,7 +7,7 @@ const params=new URLSearchParams(location.search);
 if(params.get('embed')==='1')document.body.classList.add('embed');
 try {
   const host=document.querySelector('#viewer'),scene=new THREE.Scene();
-  scene.background=new THREE.Color(0xe9ebed);
+  scene.background=new THREE.Color(0xf1ede6);
   const camera=new THREE.PerspectiveCamera(32,1,.01,200);
   const renderer=new THREE.WebGLRenderer({antialias:true});
   renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -26,12 +26,12 @@ try {
   function resize(){
     const w=Math.max(host.clientWidth,1),h=Math.max(host.clientHeight,1);camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);
     const half=THREE.MathUtils.degToRad(camera.fov/2),angle=Math.min(half,Math.atan(Math.tan(half)*camera.aspect));
-    distance=radius/Math.sin(angle)*1.10;
+    distance=radius/Math.sin(angle)*1.03;
     if(lastAspect!==camera.aspect){camera.position.setLength(distance);controls.update();lastAspect=camera.aspect;}
   }
   function dispose(root){const materials=new Set(),textures=new Set();root.traverse(o=>{if(o.isMesh){o.geometry.dispose();for(const m of Array.isArray(o.material)?o.material:[o.material])materials.add(m);}});for(const m of materials){for(const value of Object.values(m))if(value?.isTexture)textures.add(value);m.dispose();}for(const t of textures)t.dispose();}
-  function select(id,writeURL=true){
-    const entry=objects.find(o=>o.id===id)||objects[0];currentId=entry.id;
+  function select(id,writeURL=true,dir=0){
+    const entry=objects.find(o=>o.id===id)||objects[0];const previous=currentId;currentId=entry.id;
     if(fitted){scene.remove(fitted);dispose(fitted);}
     model=createCup(THREE,currentId);
     const box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
@@ -40,17 +40,20 @@ try {
     radius=size.length()*1.5/largest;floor.position.y=-size.y*1.5/largest-.015;
     lastAspect=0;resize();applyView('reset');controls.saveState();
     document.querySelector('#object-name').textContent=entry.name;document.querySelector('#description').textContent=entry.description;
-    document.title=entry.name+' — Pottery in 3D';
+    document.querySelector('#count').textContent=String(entry.id).padStart(2,'0')+' — '+String(objects.length).padStart(2,'0');
+    document.title=entry.name+" — PK's Potteries";
     document.querySelectorAll('[data-object]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.object)===currentId)));
-    const download=document.querySelector('#download');download.href=`./exports/${entry.file}.glb`;download.download=entry.file+'.glb';
     if(writeURL){const url=new URL(location.href);url.searchParams.set('object',currentId);history.replaceState(null,'',url);}
-    window.pottery={scene,model,camera,controls,renderer,select,applyView,get objectId(){return currentId;}};
+    if(dir&&currentId!==previous){host.style.setProperty('--from',(dir<0?-1:1)*24+'px');host.classList.remove('sliding');void host.offsetWidth;host.classList.add('sliding');}
+    window.pottery={scene,model,camera,controls,renderer,select,applyView,step,get objectId(){return currentId;}};
   }
   THREE.DefaultLoadingManager.onLoad=()=>{document.querySelector('#loading').hidden=true;};
   THREE.DefaultLoadingManager.onError=url=>{const e=document.querySelector('#error');e.hidden=false;e.textContent='A model texture could not load. Check that the textures folder was uploaded with the viewer.';};
-  document.querySelectorAll('[data-object]').forEach(b=>b.onclick=()=>select(Number(b.dataset.object)));
-  for(const [id,name] of [['front','front'],['top','top'],['bottom','bottom'],['reset','reset']])document.getElementById(id).onclick=()=>applyView(name);
-  document.querySelector('#spin').onclick=e=>{controls.autoRotate=!controls.autoRotate;e.currentTarget.setAttribute('aria-pressed',String(controls.autoRotate));};
+  // Slider: step through the objects in order, wrapping at either end.
+  function step(delta){const i=objects.findIndex(o=>o.id===currentId);const next=objects[(i+delta+objects.length)%objects.length];select(next.id,true,delta);}
+  document.querySelectorAll('[data-object]').forEach(b=>b.onclick=()=>select(Number(b.dataset.object),true,Math.sign(Number(b.dataset.object)-currentId)));
+  document.querySelector('#prev').onclick=()=>step(-1);
+  document.querySelector('#next').onclick=()=>step(1);
   controls.addEventListener('change',()=>{floor.visible=camera.position.y>floor.position.y+.05;});
   host.addEventListener('keydown',e=>{
     if(e.key==='Home')applyView('reset');

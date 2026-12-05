@@ -20,8 +20,12 @@ Upload this directory to static hosting. `index.html`, the three model source
 files, `viewer.js`, `style.css`, `vendor`, `textures`, and `exports` must stay
 together. The included Three.js libraries load locally.
 
+The page is a title, a short written introduction, and below it a slider through
+the six pieces: arrows either side of the model, the piece names as the slider's
+markers, and the view, auto-rotate and download controls underneath.
+
 Choose a specific object with `?object=1` through `?object=6`.
-Use `&embed=1` to hide the viewer's header and footer when embedding:
+Use `&embed=1` to hide the title, narrative and controls when embedding, leaving the model alone:
 
 ```html
 <iframe
