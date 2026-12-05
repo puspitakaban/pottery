@@ -1,10 +1,10 @@
 // Editable dimensions are relative, inferred from the supplied photographs.
 export const cups = {
-  1: { name:'Purple fin cup', radius:1, height:1.68, bottom:.94, wall:.065, glaze:'purple', roughness:.27 },
-  2: { name:'Turquoise leaf cup', radius:1, height:1.48, bottom:.90, wall:.090, glaze:'turquoise', roughness:.25,
+  1: { name:'Half moon', radius:1, height:1.68, bottom:.94, wall:.065, glaze:'purple', roughness:.27 },
+  2: { name:'Sly fox', radius:1, height:1.48, bottom:.90, wall:.090, glaze:'turquoise', roughness:.25,
     handle:{rootX:.88,rootY:.13,tipX:1.87,tipY:1.22,rootHalfWidth:.49,thickness:.205,cupping:.38,noseStart:.84,noseWidthRatio:.34} },
-  3: { name:'Speckled cat mug', radius:1, height:1.95, bottom:.87, wall:.085, rimWall:.018, rimTipRadius:.0008, handleRootX:.978, glaze:'speckle', roughness:.38 },
-  4: { name:'Brown tumbler', radius:1, height:1.68, bottom:.90, wall:.070, waistDepth:0,
+  3: { name:'Cats, cats, cats!', radius:1, height:1.95, bottom:.87, wall:.085, rimWall:.018, rimTipRadius:.0008, handleRootX:.978, glaze:'speckle', roughness:.38 },
+  4: { name:'Wonky cup', radius:1, height:1.68, bottom:.90, wall:.070, waistDepth:0,
     dents:[{angle:1.16,height:.796,depth:.085,angularWidth:.37,verticalWidth:.263},{angle:4.25,height:.945,depth:.073,angularWidth:.42,verticalWidth:.298}],glaze:'brown',roughness:.25 }
 };
 
@@ -175,6 +175,13 @@ export function createCup(THREE, id=1, { textures=true }={}) {
     for(let i=0;i<steps;i++){const a=i*stride,b=a+around,v=new THREE.Vector3().fromBufferAttribute(normals,a).add(new THREE.Vector3().fromBufferAttribute(normals,b)).normalize();normals.setXYZ(a,v.x,v.y,v.z);normals.setXYZ(b,v.x,v.y,v.z);}
     const handle=material('turquoise-handle',.28);handle.bumpScale=.004;
     mesh(g,handle,'Broad cupped paddle handle with low flared root and rounded tip');
+    // Exposed terracotta cat-head motif visible on one side.
+    const cat=new THREE.Shape(); cat.moveTo(-.30,-.21);cat.quadraticCurveTo(-.34,.02,-.28,.28);
+    cat.quadraticCurveTo(-.24,.33,-.08,.17);cat.quadraticCurveTo(.02,.14,.10,.20);
+    cat.quadraticCurveTo(.29,.37,.30,.24);cat.lineTo(.29,-.15);cat.quadraticCurveTo(.30,-.26,0,-.25);cat.quadraticCurveTo(-.24,-.26,-.30,-.21);
+    const flat=new THREE.ShapeGeometry(cat,36),a=flat.attributes.position;
+    for(let i=0;i<a.count;i++){const x=a.getX(i),y=a.getY(i); a.setXYZ(i,x,y+.79,Math.sqrt(.964**2-x*x)+.007);flat.attributes.uv.setXY(i,.5+x*.5,.5+y*.5);}
+    flat.computeVertexNormals();mesh(flat,material('clay',.65),'Terracotta cat-head resist motif');
   }
   if(id===3) {
     // Oval pulled-clay loop; endpoints embedded into the mug wall.

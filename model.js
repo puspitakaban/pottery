@@ -2,11 +2,11 @@ import { createCup as originalCup } from './cups.js';
 import { createCup as purpleCup } from './purple.js';
 
 export const objects = [
-  { id:1, name:'Purple fin cup', file:'purple-cup', description:'Purple glaze · solid dark fin handle' },
-  { id:2, name:'Turquoise leaf cup', file:'turquoise-cup', description:'Turquoise glaze · broad cupped paddle handle' },
-  { id:3, name:'Speckled cat mug', file:'cat-mug', description:'Pale speckled glaze · painted cats' },
-  { id:4, name:'Brown tumbler', file:'brown-tumbler', description:'Straight sides · two inward dents' },
-  { id:5, name:'Speckled small cup', file:'speckled-bowl', description:'Rounded small cup · iron-rich rim' }
+  { id:1, name:'Half moon', file:'purple-cup', description:'Purple, with a solid dark fin for a handle' },
+  { id:2, name:'Sly fox', file:'turquoise-cup', description:'Turquoise, with a terracotta cat-head motif' },
+  { id:3, name:'Cats, cats, cats!', file:'cat-mug', description:'Pale speckle, four cats walking all the way round' },
+  { id:4, name:'Wonky cup', file:'brown-tumbler', description:'Straight sides and two dents I pressed in on purpose' },
+  { id:5, name:'Regular tea', file:'speckled-bowl', description:'Small, round, iron-rich rim. The one I actually use' }
 ];
 
 // Y-up; dimensions inferred from photographs. One top radius is about one unit.

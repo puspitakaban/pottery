@@ -36,7 +36,15 @@ const PATTERNS = [
   ['Fish',     c => { c.beginPath(); c.ellipse(6, 0, 66, 38, 0, 0, 7); c.fill(); c.beginPath(); c.moveTo(-52, 0); c.lineTo(-92, -40); c.lineTo(-92, 40); c.closePath(); c.fill(); }],
   ['Paw',      c => { c.beginPath(); c.ellipse(0, 30, 48, 38, 0, 0, 7); c.fill(); for (const [x, y, r] of [[-50, -22, 21], [-18, -52, 22], [20, -52, 22], [52, -22, 21]]) { c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); } }],
   ['Wave',     c => { c.lineWidth = 24; c.lineCap = 'round'; c.beginPath(); for (let i = 0; i <= 60; i++) { const x = -84 + 168 * i / 60; const y = 46 * Math.sin(i / 60 * Math.PI * 2.2); i ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); }],
-  ['Cross',    c => { c.fillRect(-20, -84, 40, 168); c.fillRect(-84, -20, 168, 40); }]
+  ['Cat',      c => {
+    c.beginPath(); c.moveTo(-34, 86); c.quadraticCurveTo(-54, 22, -30, -12);
+    c.lineTo(34, -12); c.quadraticCurveTo(56, 24, 40, 86); c.closePath(); c.fill();
+    c.beginPath(); c.ellipse(4, -44, 42, 35, 0, 0, 7); c.fill();
+    c.beginPath(); c.moveTo(-34, -64); c.lineTo(-27, -104); c.lineTo(2, -73); c.closePath(); c.fill();
+    c.beginPath(); c.moveTo(41, -64); c.lineTo(37, -104); c.lineTo(11, -75); c.closePath(); c.fill();
+    c.lineWidth = 17; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(38, 80); c.quadraticCurveTo(88, 60, 70, 14); c.stroke();
+  }]
 ];
 function poly(c, points, outer, inner) {
   c.beginPath();
@@ -171,7 +179,7 @@ clayMat.customProgramCacheKey = () => 'pk-glaze-studio';
 /* ------------------------------------------------------------- the scene */
 const host = document.querySelector('#viewer');
 const scene = new THREE.Scene();
-const PAPER = new THREE.Color(0xf1ede6), KILN = new THREE.Color(0x14100d);
+const PAPER = new THREE.Color(0xe9e8e1), KILN = new THREE.Color(0x14100d);
 scene.background = PAPER.clone();
 
 const camera = new THREE.PerspectiveCamera(32, 1, .01, 200);
@@ -191,7 +199,7 @@ key.shadow.bias = -.0002; key.shadow.normalBias = .02; scene.add(key);
 const fill = new THREE.DirectionalLight(0xe9f0ff, .9); fill.position.set(4, 3, -3); scene.add(fill);
 const ember = new THREE.PointLight(0xff5a14, 0, 18, 2); ember.position.set(0, 1.2, 0); scene.add(ember);
 
-const floor = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.ShadowMaterial({ opacity: .13 }));
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.ShadowMaterial({ opacity: .10 }));
 floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
 
 const controls = new OrbitControls(camera, renderer.domElement);
@@ -222,9 +230,17 @@ function disposeModel() {
   model.traverse(o => { if (o.isMesh) o.geometry.dispose(); });
   model = null; meshes = [];
 }
+// Surface decoration that only exists because a piece was already glazed:
+// a resist motif or a painted silhouette. In the studio every piece is bare
+// bisque, so these come off — the wall has to read as smooth, not carved.
+const DECORATION = /resist motif|^Painted /;
+
 function loadCup(id) {
   disposeModel();
   model = createCup(THREE, id, { textures: false });
+  const applied = [];
+  model.traverse(o => { if (o.isMesh && DECORATION.test(o.name)) applied.push(o); });
+  for (const o of applied) { o.removeFromParent(); o.geometry.dispose(); }
   const box = new THREE.Box3().setFromObject(model);
   const size = box.getSize(new THREE.Vector3()), centre = box.getCenter(new THREE.Vector3());
   model.position.set(-centre.x, -box.min.y, -centre.z);

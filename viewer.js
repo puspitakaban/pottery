@@ -7,7 +7,7 @@ const params=new URLSearchParams(location.search);
 if(params.get('embed')==='1')document.body.classList.add('embed');
 try {
   const host=document.querySelector('#viewer'),scene=new THREE.Scene();
-  scene.background=new THREE.Color(0xf1ede6);
+  scene.background=new THREE.Color(0xe9e8e1);
   const camera=new THREE.PerspectiveCamera(32,1,.01,200);
   const renderer=new THREE.WebGLRenderer({antialias:true});
   renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -17,7 +17,7 @@ try {
   const key=new THREE.DirectionalLight(0xffffff,2.6);key.position.set(-3,6,4);key.castShadow=true;key.shadow.mapSize.set(2048,2048);
   key.shadow.camera.left=key.shadow.camera.bottom=-4;key.shadow.camera.right=key.shadow.camera.top=4;key.shadow.bias=-.0002;key.shadow.normalBias=.02;scene.add(key);
   const fill=new THREE.DirectionalLight(0xe9f0ff,.9);fill.position.set(4,3,-3);scene.add(fill);
-  const floor=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.ShadowMaterial({opacity:.13}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+  const floor=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.ShadowMaterial({opacity:.10}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
   const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.enablePan=false;controls.enableZoom=false;controls.autoRotateSpeed=1.1;
   // Keep the complete model inside a bounding sphere in every orbit direction.
   let fitted=null,model=null,radius=1.5,distance=7,currentId=1,view='reset',lastAspect=0;
