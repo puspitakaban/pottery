@@ -40,7 +40,7 @@ export function createCup(THREE, id=1, { textures=true }={}) {
   const floor=id===4?inside.clone():inside;
   if(id===4)photoMaterial(floor,'cup4-photo-floor',.36);
   // Same glaze inside, with no exterior motifs or exposed base band.
-  if(id===3){inside.name='speckle-clean';if(textures)inside.map=map('speckle-clean.jpg');}
+  if(id===3){inside.name='speckle-clean';inside.map=map('speckle-clean.jpg');inside.bumpMap=map('speckle-clean-bump.jpg',false);}
   const profile=[];
   const add=(r,y,mat=0,v=null)=>profile.push({r,y,mat,v});
   add(0,.025,2); add(p.bottom*.65,.025,2); add(p.bottom*.96,.025,2);
@@ -175,13 +175,19 @@ export function createCup(THREE, id=1, { textures=true }={}) {
     for(let i=0;i<steps;i++){const a=i*stride,b=a+around,v=new THREE.Vector3().fromBufferAttribute(normals,a).add(new THREE.Vector3().fromBufferAttribute(normals,b)).normalize();normals.setXYZ(a,v.x,v.y,v.z);normals.setXYZ(b,v.x,v.y,v.z);}
     const handle=material('turquoise-handle',.28);handle.bumpScale=.004;
     mesh(g,handle,'Broad cupped paddle handle with low flared root and rounded tip');
-    // Exposed terracotta cat-head motif visible on one side.
-    const cat=new THREE.Shape(); cat.moveTo(-.30,-.21);cat.quadraticCurveTo(-.34,.02,-.28,.28);
-    cat.quadraticCurveTo(-.24,.33,-.08,.17);cat.quadraticCurveTo(.02,.14,.10,.20);
-    cat.quadraticCurveTo(.29,.37,.30,.24);cat.lineTo(.29,-.15);cat.quadraticCurveTo(.30,-.26,0,-.25);cat.quadraticCurveTo(-.24,-.26,-.30,-.21);
-    const flat=new THREE.ShapeGeometry(cat,36),a=flat.attributes.position;
-    for(let i=0;i<a.count;i++){const x=a.getX(i),y=a.getY(i); a.setXYZ(i,x,y+.79,Math.sqrt(.964**2-x*x)+.007);flat.attributes.uv.setXY(i,.5+x*.5,.5+y*.5);}
-    flat.computeVertexNormals();mesh(flat,material('clay',.65),'Terracotta cat-head resist motif');
+    // Photo-traced resist decal, centered on -X exactly opposite the +X
+    // paddle. It follows the existing wall; no vessel vertices are changed.
+    const vertices=[],uv=[],index=[],nx=48,ny=32;
+    for(let i=0;i<=ny;i++)for(let j=0;j<=nx;j++){
+      const u=j/nx,v=i/ny,y=.79+(v-.5)*.88;
+      const t=(y-.10)/(p.height-.13),r=.91+.075*t+.01*Math.sin(t*Math.PI*2);
+      const a=Math.PI+(u-.5)*1.12;
+      vertices.push(...warp(r+.002,y,a));uv.push(u,v);
+    }
+    for(let i=0;i<ny;i++)for(let j=0;j<nx;j++){const a=i*(nx+1)+j,b=a+nx+1;index.push(a,b,a+1,b,b+1,a+1);}
+    const flat=new THREE.BufferGeometry();flat.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));flat.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));flat.setIndex(index);flat.computeVertexNormals();
+    const resist=new THREE.MeshPhysicalMaterial({name:'cat-resist-cup2',color:textures?0xffffff:0x704136,map:map('cat-resist-cup2.png'),transparent:true,alphaTest:.08,depthWrite:false,roughness:.76,metalness:0,clearcoat:0,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1});
+    const motif=mesh(flat,resist,'Terracotta cat-head resist motif');motif.renderOrder=1;
   }
   if(id===3) {
     // Oval pulled-clay loop; endpoints embedded into the mug wall.
@@ -190,8 +196,9 @@ export function createCup(THREE, id=1, { textures=true }={}) {
       new THREE.Vector3(1.80,.99,0),new THREE.Vector3(1.62,.55,0),new THREE.Vector3(1.26,.37,0),new THREE.Vector3(.90,.43,0)
     ],false,'centripetal');
     mesh(new THREE.TubeGeometry(path,96,.135,20,false),material('speckle-clean'),'Rounded oval loop handle');
-    // Four real photo-derived black cat silhouettes on conforming curved patches.
-    const cats=[['cat-walk',-.90,.97,.80,.62],['cat-sit',.20,1.12,.60,.99],['cat-prowl',2.00,1.01,.93,1.05],['cat-sit-reverse',3.02,1.04,.62,.94]];
+    // Five original photo-traced poses. Smaller silhouettes share a baseline
+    // and have even center spacing, with a clear gap around the handle roots.
+    const cats=[['cat-walk',.72,.85,.80,.64],['cat-sit',1.93,1.02,.64,.98],['cat-prowl',3.14,.98,.84,.90],['cat-alert',4.35,.985,.76,.91],['cat-sit-reverse',5.56,1.005,.63,.95]];
     for(const [file,angle,y,width,height] of cats) {
       const vertices=[],uv=[],index=[],nx=40,ny=20;
       for(let i=0;i<=ny;i++)for(let j=0;j<=nx;j++) {

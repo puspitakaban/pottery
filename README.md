@@ -1,7 +1,8 @@
 # Pottery models for a website
 
-Six editable, photo-guided 3D models: purple fin cup, turquoise leaf cup,
-speckled cat mug, brown tumbler, speckled small cup, and ceramic pumpkin.
+Five editable, photo-guided 3D models: purple fin cup, turquoise leaf cup,
+speckled cat mug, brown tumbler and speckled small cup. A previous ceramic
+pumpkin model is also retained in the source and exports.
 Original photos and earlier drafts are untouched.
 
 ## View locally
@@ -11,8 +12,7 @@ Keep the `exports` folder beside it for GLB downloads.
 
 Or run `npm run dev` in this directory, then open http://localhost:4180/.
 No dependency installation or API key is needed. Drag to rotate; arrow keys
-also turn the model. Home resets. Front, Top and Base inspect different angles.
-Auto rotate is optional; zoom is disabled.
+also turn the model. Home resets; zoom is disabled.
 
 ## Put it in your website
 
@@ -21,10 +21,10 @@ files, `viewer.js`, `style.css`, `vendor`, `textures`, and `exports` must stay
 together. The included Three.js libraries load locally.
 
 The page is a title, a short written introduction, and below it a slider through
-the six pieces: arrows either side of the model, the piece names as the slider's
-markers, and the view, auto-rotate and download controls underneath.
+the five pieces: arrows either side of the model and the piece names as the
+slider's markers, with captions underneath.
 
-Choose a specific object with `?object=1` through `?object=6`.
+Choose a specific object with `?object=1` through `?object=5`.
 Use `&embed=1` to hide the title, narrative and controls when embedding, leaving the model alone:
 
 ```html
@@ -84,13 +84,53 @@ Run `python3 photo-texture-cup4.py` with Pillow to rebake these maps from
 `image scans/4_cup4` (the parent folder is also searched in the website copy).
 The script removes major glare with feathered copies of nearby photo pixels
 and blends overlapping views; it does not synthesize a procedural glaze.
-The other five models retain their existing preview materials.
+The other gallery models use the surface materials described below.
+
+## Gallery surface materials
+
+The active site is at the repository root. `index.html` and `viewer.js` run the
+five-piece gallery; `glaze.html`, `glaze.css` and `glaze.js` run the interactive
+studio. Both use the same builders: `purple.js` for Half moon, `cups.js` for
+Sly fox, Cats and Wonky cup, and `model.js` for Regular tea and the object list.
+`textures/` contains surface maps; `exports/` contains standalone GLBs.
+`pottery.html` is the generated, self-contained gallery. `website-models/`,
+`3d-objects/`, `cup1-refined/` and `_archive/` preserve earlier deliveries.
+
+`photo-surface-textures.py` rebuilds photo-sampled purple glaze maps and their
+fine surface detail. Cups two, three and five retain their previous color and
+glaze maps; the brown cup retains its photo maps. These changes preserve vessel
+and handle geometry, normals and UVs.
+
+Half moon's handle is matched to the supplied Mayco SW220 Black Timber
+reference: a dark brown/black satin matrix, bronze-brown mottling and glossier
+crystal patches. `black-timber-albedo.jpg` is a reference-matched generated
+seamless approximation, not a scan of the actual handle. Its derivative color,
+roughness and subtle bump maps are named `dark-refined*`. The original generated
+source is retained in `generated_images/`. Manufacturer reference:
+https://www.maycocolors.com/product/sw220-black-timber/
+
+Sly fox retains its previous turquoise, rim, handle and terracotta maps.
+`cat-resist-cup2.png` traces the actual resist outline in
+`image scans/2_cup2/side2.jpeg`, with its photographed flash streak removed from
+the silhouette. The conforming decal sits on -X, exactly opposite the +X paddle;
+the vessel and paddle meshes remain unchanged. The finish stays nonmetallic.
+
+The cat mug retains all four earlier photo-traced silhouettes and adds the fifth
+raised-tail pose from `3_cup3/side2.jpeg` as `cat-alert.png`. Its five decals use
+smaller widths, a shared baseline and 1.21-radian center spacing, with a larger
+gap at the handle roots. Only the surface decals change size and position.
+
+After rebuilding surface maps, run `npm run export`, `npm run check` and
+`python3 build-standalone.py`. GLB exports include clearcoat and the Black Timber
+roughness map. The browser uses fine bump maps; these are not displacement maps
+and do not change any silhouette.
 
 These are visual reconstructions, not photogrammetric scans. Absolute scale,
 hidden geometry, handle thicknesses, glaze patterns and decal spacing are
 approximated. Details are recorded in COMPONENTS.md. Models are roughly
 28k–78k triangles each; GLB files embed their maps and need no external texture files.
 
-Validation: all six rendered in the browser; JavaScript syntax, finite mesh
+Validation: JavaScript syntax, finite mesh
 attributes, triangle indices, GLB lengths, buffer/accessor bounds, and embedded
-image signatures checked by `npm run check`.
+image signatures are checked by `npm run check`. Vessel and handle geometry
+attributes were also compared byte-for-byte against the pre-surface revision.

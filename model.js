@@ -4,7 +4,7 @@ import { createCup as purpleCup } from './purple.js';
 export const objects = [
   { id:1, name:'Half moon', file:'purple-cup', description:'Purple, with a solid dark fin for a handle' },
   { id:2, name:'Sly fox', file:'turquoise-cup', description:'Turquoise, with a terracotta cat-head motif' },
-  { id:3, name:'Cats, cats, cats!', file:'cat-mug', description:'Pale speckle, four cats walking all the way round' },
+  { id:3, name:'Cats, cats, cats!', file:'cat-mug', description:'Pale speckle, five cats all the way round' },
   { id:4, name:'Wonky cup', file:'brown-tumbler', description:'Straight sides and two dents I pressed in on purpose' },
   { id:5, name:'Regular tea', file:'speckled-bowl', description:'Small, round, iron-rich rim. The one I actually use' }
 ];

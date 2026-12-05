@@ -16,15 +16,24 @@ for(const {id,file} of objects){
     if(minmax){a.min=Array(itemSize).fill(Infinity);a.max=Array(itemSize).fill(-Infinity);for(let i=0;i<array.length;i++) {if(!Number.isFinite(array[i]))throw Error('Nonfinite geometry');const k=i%itemSize;a.min[k]=Math.min(a.min[k],array[i]);a.max[k]=Math.max(a.max[k],array[i]);}}
     const index=gltf.accessors.length;gltf.accessors.push(a);return index;
   }
+  async function texture(file){
+    if(!texCache.has(file)){
+      const data=await readFile(new URL('./textures/'+file,import.meta.url));
+      const image=gltf.images.length;gltf.images.push({bufferView:append(data),mimeType:file.endsWith('.png')?'image/png':'image/jpeg',name:file});
+      const ti=gltf.textures.length;gltf.textures.push({source:image,sampler:0});texCache.set(file,ti);
+    }
+    return texCache.get(file);
+  }
   async function material(mat){
     if(matCache.has(mat.uuid))return matCache.get(mat.uuid);
     const isCat=mat.name.startsWith('cat-'),file=mat.name+(isCat?'.png':'.jpg');
-    if(!texCache.has(file)){
-      const data=await readFile(new URL('./textures/'+file,import.meta.url));
-      const image=gltf.images.length;gltf.images.push({bufferView:append(data),mimeType:isCat?'image/png':'image/jpeg',name:file});
-      const ti=gltf.textures.length;gltf.textures.push({source:image,sampler:0});texCache.set(file,ti);
+    const m={name:mat.name,pbrMetallicRoughness:{baseColorFactor:[1,1,1,1],baseColorTexture:{index:await texture(file)},metallicFactor:0,roughnessFactor:mat.roughness},doubleSided:mat.side===THREE.DoubleSide};
+    if(mat.name==='dark-refined')m.pbrMetallicRoughness.metallicRoughnessTexture={index:await texture('dark-refined-roughness.jpg')};
+    // Preserve the gallery's glaze sheen in downloadable models as well.
+    if(mat.clearcoat>0){
+      gltf.extensionsUsed=['KHR_materials_clearcoat'];
+      m.extensions={KHR_materials_clearcoat:{clearcoatFactor:mat.clearcoat,clearcoatRoughnessFactor:mat.clearcoatRoughness}};
     }
-    const m={name:mat.name,pbrMetallicRoughness:{baseColorFactor:[1,1,1,1],baseColorTexture:{index:texCache.get(file)},metallicFactor:0,roughnessFactor:mat.roughness},doubleSided:mat.side===THREE.DoubleSide};
     if(isCat){m.alphaMode='MASK';m.alphaCutoff=.08;}
     const index=gltf.materials.length;gltf.materials.push(m);matCache.set(mat.uuid,index);return index;
   }

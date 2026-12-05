@@ -21,3 +21,19 @@ Modeling preference: focus each creation and revision on geometry, shape and
 attachments. Do not generate new procedural textures. Use the supplied photographs
 for image wrapping. Cup4 now has photo-derived surface maps; the other preview
 texture assets remain placeholders.
+
+## December 5 surface revision
+
+The current task specifically authorizes surface work while preserving all
+vessel and handle forms. Purple maps sample the original photographs. Cups
+two, three and five retain their previous glaze colors and textures. The first
+handle uses a seamless approximation matched
+to the supplied Mayco SW220 Black Timber reference, plus satin/gloss roughness
+variation. The second cup's previous turquoise maps are retained by request.
+Its resist motif is retraced from `2_cup2/side2.jpeg` and its conforming decal is
+repositioned to -X, directly opposite the +X handle. The cat mug has five smaller,
+evenly spaced surface silhouettes, including its photo-traced raised-tail pose.
+Only surface decals change size and position;
+all vessel and handle geometry attributes and transforms compare identically
+with the pre-revision meshes. Earlier reconstruction notes above describe the
+previous placeholder materials.

@@ -8,8 +8,8 @@ export function createCup(T,id=1,{textures=true}={}) {
   if(!textures)return null;if(cache.has(file))return cache.get(file);
   const t=loader.load(new URL('./textures/'+file,import.meta.url).href);t.colorSpace=color?T.SRGBColorSpace:T.NoColorSpace;t.anisotropy=8;t.wrapS=T.RepeatWrapping;cache.set(file,t);return t;
  }
- function mat(name,roughness,color){return new T.MeshPhysicalMaterial({name,color:textures?0xffffff:color,map:map(name+'.jpg'),roughness,metalness:0,clearcoat:.42,clearcoatRoughness:.15,bumpMap:map('glaze-bump.jpg',false),bumpScale:.003});}
- const outer=mat('purple-refined',.25,0x9b76a6),inner=mat('purple-interior',.24,0x936c9d),base=mat('cup1-base',.81,0x885941),handle=mat('dark-refined',.28,0x322c27),floor=mat('purple-floor',.25,0x9971a3);
+ function mat(name,roughness,color){const bare=name==='cup1-base',timber=name==='dark-refined';return new T.MeshPhysicalMaterial({name,color:textures?0xffffff:color,map:map(name+'.jpg'),roughness,roughnessMap:timber?map('dark-refined-roughness.jpg',false):null,metalness:0,clearcoat:bare?0:timber?.20:.48,clearcoatRoughness:timber?.30:.20,bumpMap:bare?null:map(timber?'dark-refined-bump.jpg':'glaze-bump.jpg',false),bumpScale:timber?.001:.0015});}
+ const outer=mat('purple-refined',.30,0x9b76a6),inner=mat('purple-interior',.28,0x936c9d),base=mat('cup1-base',.86,0x885941),handle=mat('dark-refined',.58,0x322c27),floor=mat('purple-floor',.28,0x9971a3);
  const points=[];function add(r,y,m){points.push({r,y,m});}
  // Wider flat base, soft bottom corner, and straight walls tapering inward
  // toward the opening, as shown in the newly supplied edge-on views.
